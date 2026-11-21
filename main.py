@@ -233,19 +233,45 @@ def fetch_otp_from_hotmail(email_addr, full_combo, chat_id=None):
             return
 
 LANG_MAP = {
-    'us': ('en-US,en;q=0.9', 'America/New_York'), 'gb': ('en-GB,en;q=0.9', 'Europe/London'),
-    'de': ('de-DE,de;q=0.9,en;q=0.8', 'Europe/Berlin'), 'bd': ('bn-BD,bn;q=0.9,en;q=0.8', 'Asia/Dhaka'),
-    'id': ('id-ID,id;q=0.9,en;q=0.8', 'Asia/Jakarta'), 'fr': ('fr-FR,fr;q=0.9,en;q=0.8', 'Europe/Paris')
+    'us': ('en-US,en;q=0.9', 'America/New_York'),
+    'gb': ('en-GB,en;q=0.9', 'Europe/London'),
+    'de': ('de-DE,de;q=0.9,en;q=0.8', 'Europe/Berlin'),
+    'bd': ('bn-BD,bn;q=0.9,en;q=0.8', 'Asia/Dhaka'),
+    'id': ('id-ID,id;q=0.9,en;q=0.8', 'Asia/Jakarta'),
+    'fr': ('fr-FR,fr;q=0.9,en;q=0.8', 'Europe/Paris'),
+    'jp': ('ja-JP,ja;q=0.9,en;q=0.8', 'Asia/Tokyo'),
+    'th': ('th-TH,th;q=0.9,en;q=0.8', 'Asia/Bangkok'),
+    'in': ('hi-IN,hi;q=0.9,en-IN;q=0.8,en;q=0.7', 'Asia/Kolkata'),
+    'il': ('he-IL,he;q=0.9,en;q=0.8', 'Asia/Jerusalem'),
+    'cz': ('cs-CZ,cs;q=0.9,en;q=0.8', 'Europe/Prague'),
 }
 
 DEFAULT_FIRST_NAMES = ['Arafat', 'Rakib', 'Sabbir', 'Nayeem', 'Rifat', 'Tanvir', 'Shakib', 'Sajid', 'John', 'David', 'Michael', 'James']
 DEFAULT_LAST_NAMES = ['Hossain', 'Ahmed', 'Khan', 'Islam', 'Rahman', 'Sarker', 'Smith', 'Johnson', 'Williams', 'Brown']
+
 GERMAN_FIRST_NAMES = ["Alexander", "Andreas", "Anna", "Anja", "Anke", "Anton", "Armin", "Axel", "Barbara", "Bastian", "Benedikt", "Benjamin", "Bernd", "Birgit", "Björn", "Brigitte", "Bruno", "Carina", "Carla", "Charlotte", "Christian", "Christina", "Christof", "Claudia", "Claus", "Cornelia", "Daniel", "Daniela", "David", "Dennis"]
 GERMAN_LAST_NAMES = ["Albrecht", "Arnold", "Bachmann", "Bauer", "Baumann", "Becker", "Beckmann", "Berger", "Bergmann", "Böhm", "Brandt", "Braun", "Brinker", "Brunner", "Busch", "Dietrich", "Dörfler", "Dreher", "Ebert", "Eckert", "Engel", "Esser", "Falk", "Faust", "Fischer", "Fleischer", "Frank", "Franz", "Frey", "Fuchs"]
+
 PORTUGUESE_FIRST_NAMES = ["Miguel", "Arthur", "Gael", "Théo", "Heitor", "Ravi", "Davi", "Bernardo", "Noah", "Gabriel", "Samuel", "Pedro", "Anthony", "Lucas", "Benjamin", "Matheus", "Joaquim", "Nicolas", "Lorenzo", "Henrique", "João", "Rafael", "Enzo", "Murilo", "Benício", "Gustavo", "Guilherme", "Emanuel", "Felipe", "Bryan", "Daniel", "Vitor", "Leonardo", "Bruno", "Thiago", "Vicente", "Carlos", "Eduardo", "André", "Fernando"]
 PORTUGUESE_LAST_NAMES = ["Silva", "Santos", "Oliveira", "Souza", "Rodrigues", "Ferreira", "Alves", "Pereira", "Lima", "Gomes", "Costa", "Ribeiro", "Martins", "Carvalho", "Almeida", "Lopes", "Soares", "Fernandes", "Vieira", "Barbosa", "Rocha", "Dias", "Nascimento", "Andrade", "Moreira", "Nunes", "Marques", "Machado", "Mendes", "Freitas"]
+
 FRENCH_FIRST_NAMES = ["Jean", "Pierre", "Michel", "André", "Philippe", "Louis", "Nicolas", "François", "Alain", "Julien", "Bernard", "Marcel", "Daniel", "Paul", "Gérard", "Robert", "Patrick", "Henri", "Jacques", "Claude", "Éric", "Christian", "Georges", "René", "Pascal", "David", "Olivier", "Laurent", "Stéphane", "Thierry", "Thomas", "Sébastien", "Alexandre", "Vincent", "Christophe", "Maxime", "Jérôme", "Frédéric", "Xavier", "Fabrice", "Mathieu", "Antoine", "Romain", "Benjamin", "Guillaume", "Damien", "Yves", "Hugo", "Lucas", "Jules", "Léo", "Gabriel", "Raphaël", "Arthur", "Nathan", "Ethan", "Enzo", "Mathis", "Noah", "Tom"]
 FRENCH_LAST_NAMES = ["Martin", "Bernard", "Thomas", "Petit", "Robert", "Richard", "Durand", "Dubois", "Moreau", "Laurent", "Simon", "Michel", "Lefebvre", "Leroy", "Roux", "David", "Bertrand", "Morel", "Fournier", "Girard", "Bonnet", "Dupont", "Lambert", "Fontaine", "Rousseau", "Vincent", "Muller", "Lefevre", "Faure", "Andre", "Mercier", "Blanc", "Guerin", "Boyer", "Garnier", "Chevalier", "Francois", "Legrand", "Gauthier", "Garcia", "Perrin", "Robin", "Clement", "Morin", "Nicolas", "Henry", "Roussel", "Mathieu", "Gautier", "Masson", "Marchand", "Duval", "Denis", "Dumont", "Marie", "Lemaire", "Noel", "Meyer", "Dufour", "Meunier"]
+
+JAPANESE_FIRST_NAMES = ["Haruto", "Yuto", "Sota", "Yuki", "Hayato", "Ren", "Kaito", "Daiki", "Riku", "Takumi", "Hina", "Yui", "Sakura", "Aoi", "Rin", "Mei", "Hana", "Koharu", "Mio", "Nanami"]
+JAPANESE_LAST_NAMES = ["Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Yamamoto", "Nakamura", "Kobayashi", "Kato", "Yoshida", "Yamada", "Sasaki", "Yamaguchi", "Matsumoto", "Inoue", "Kimura", "Hayashi", "Shimizu", "Mori"]
+
+THAI_FIRST_NAMES = ["Somchai", "Somsak", "Somporn", "Nattapong", "Pongsakorn", "Kittipong", "Thanawat", "Wichai", "Anan", "Chaiwat", "Supaporn", "Nattaya", "Pornthip", "Siriporn", "Kannika", "Patcharee", "Wilaiwan", "Jintana", "Thidarat", "chanok"]
+THAI_LAST_NAMES = ["Saetang", "Saelee", "Saechao", "Charoen", "Prasert", "Wattana", "Srisai", "Boonmee", "Khamphai", "Phromma", "Thongchai", "Rattanaporn", "Chanthaburi", "Sukhum", "Kaewta", "Nanthachai", "Chaiyaporn", "Phetcharat", "Suwannachai", "Bunyawat"]
+
+INDIAN_FIRST_NAMES = ["Aarav", "Vivaan", "Aditya", "Vihaan", "Arjun", "Sai", "Reyansh", "Ayaan", "Krishna", "Ishaan", "Ananya", "Diya", "Aadhya", "Kavya", "Anvi", "Riya", "Prisha", "Siya", "Myra", "Neha"]
+INDIAN_LAST_NAMES = ["Sharma", "Verma", "Patel", "Reddy", "Nair", "Kumar", "Singh", "Gupta", "Mehta", "Joshi", "Rao", "Iyer", "Das", "Chatterjee", "Kulkarni", "Desai", "Malhotra", "Kapoor", "Bhat", "Pillai"]
+
+ISRAELI_FIRST_NAMES = ["Noam", "Uri", "David", "Ariel", "Eitan", "Yonatan", "Omer", "Itai", "Lior", "Daniel", "Maya", "Tamar", "Noa", "Yael", "Shira", "Talia", "Ella", "Adi", "Roni", "Michal"]
+ISRAELI_LAST_NAMES = ["Cohen", "Levi", "Mizrahi", "Biton", "Peretz", "Dahan", "Avraham", "Friedman", "Malka", "Azoulay", "Katz", "Yosef", "Amar", "Gabay", "Shapiro", "Ben-David", "Goldstein", "Rosen", "Harel", "Tal"]
+
+CZECH_FIRST_NAMES = ["Jakub", "Jan", "Tomas", "Lukas", "Matej", "David", "Filip", "Vojtech", "Ondrej", "Adam", "Tereza", "Eliska", "Anna", "Adela", "Karolina", "Kristyna", "Natálie", "Katerina", "Veronika", "Barbora"]
+CZECH_LAST_NAMES = ["Novak", "Svoboda", "Novotny", "Dvorak", "Cerny", "Prochazka", "Kucera", "Vesely", "Horak", "Nemec", "Marek", "Pokorny", "Pospisil", "Hajek", "Jelinek", "Kral", "Ruzicka", "Benes", "Fiala", "Sedlacek"]
 
 SCREEN_PROFILES = [(390, 844, 3.0), (393, 852, 3.0), (428, 926, 3.0), (430, 932, 3.0), (375, 812, 3.0)]
 
@@ -310,6 +336,11 @@ def fb_create_account(email, password, lang_code, custom_fname, custom_lname, pr
         elif lang_code == 'de': firstname, lastname = random.choice(GERMAN_FIRST_NAMES), random.choice(GERMAN_LAST_NAMES)
         elif lang_code == 'br': firstname, lastname = random.choice(PORTUGUESE_FIRST_NAMES), random.choice(PORTUGUESE_LAST_NAMES)
         elif lang_code == 'fr': firstname, lastname = random.choice(FRENCH_FIRST_NAMES), random.choice(FRENCH_LAST_NAMES)
+        elif lang_code == 'jp': firstname, lastname = random.choice(JAPANESE_FIRST_NAMES), random.choice(JAPANESE_LAST_NAMES)
+        elif lang_code == 'th': firstname, lastname = random.choice(THAI_FIRST_NAMES), random.choice(THAI_LAST_NAMES)
+        elif lang_code == 'in': firstname, lastname = random.choice(INDIAN_FIRST_NAMES), random.choice(INDIAN_LAST_NAMES)
+        elif lang_code == 'il': firstname, lastname = random.choice(ISRAELI_FIRST_NAMES), random.choice(ISRAELI_LAST_NAMES)
+        elif lang_code == 'cz': firstname, lastname = random.choice(CZECH_FIRST_NAMES), random.choice(CZECH_LAST_NAMES)
         else: firstname, lastname = random.choice(DEFAULT_FIRST_NAMES), random.choice(DEFAULT_LAST_NAMES)
 
         data = {
@@ -596,7 +627,17 @@ HTML_TEMPLATE = """
                 <label>Hotmail Reader Name</label>
                 <input type="text" id="hotmailName" placeholder="Firstname Lastname (optional)">
                 <label>Language</label>
-                <select id="lang"><option value="de">German</option><option value="fr">French</option><option value="br">Portuguese</option><option value="us">English</option></select>
+                <select id="lang">
+                    <option value="de">German (DE)</option>
+                    <option value="fr">French (FR)</option>
+                    <option value="br">Portuguese (BR)</option>
+                    <option value="us">English (US)</option>
+                    <option value="jp">Japanese (JP)</option>
+                    <option value="th">Thai (TH)</option>
+                    <option value="in">Indian (IN)</option>
+                    <option value="il">Hebrew / Israel (IL)</option>
+                    <option value="cz">Czech (CZ)</option>
+                </select>
                 <button class="btn" id="startBtn" onclick="startBatch()">▶ START</button>
                 <button class="btn stop" id="stopBtn" onclick="stopBatch()">🛑 STOP</button>
             </div>
@@ -663,6 +704,7 @@ HTML_TEMPLATE = """
                     <option value="us">US</option><option value="bd">BD</option><option value="in">IN</option>
                     <option value="fr">FR</option><option value="de">DE</option><option value="br">BR</option>
                     <option value="id">ID</option><option value="ru">RU</option><option value="gb">GB</option><option value="ca">CA</option>
+                    <option value="jp">JP</option><option value="th">TH</option><option value="il">IL</option><option value="cz">CZ</option>
                 </select>
                 <button class="btn" onclick="setProxyCountry()" style="background:#8b5cf6;">Update Country</button>
             </div>
@@ -1207,7 +1249,7 @@ def proxy_menu(message):
 @bot1.message_handler(func=lambda m: m.text == '🌍 Proxy Country')
 def proxy_country_menu(message):
     if str(message.chat.id) != ADMIN_ID: return
-    countries = ['us', 'bd', 'in', 'fr', 'de', 'br', 'id', 'ru', 'gb', 'ca']
+    countries = ['us', 'bd', 'in', 'fr', 'de', 'br', 'id', 'ru', 'gb', 'ca', 'jp', 'th', 'il', 'cz']
     mk = InlineKeyboardMarkup()
     row = []
     for c in countries:
@@ -1257,14 +1299,14 @@ def clear_proxies(message):
     if str(message.chat.id) != ADMIN_ID: return
     try:
         supabase.table("proxies").delete().neq("proxy_str", "___SOMETHING_IMPOSSIBLE___").execute()
-        bot1.send_message(message.chat.id, "✅ All proxies deleted.", reply_markup=get_main_menu_1(message.chat.id))
+        bot1.send_message(message.chat.id, "✅ All proxies deleted.", reply_markup=get_main_menu_1(chat_id))
     except Exception as e: 
-        bot1.send_message(message.chat.id, f"Err: {e}", reply_markup=get_main_menu_1(message.chat.id))
+        bot1.send_message(message.chat.id, f"Err: {e}", reply_markup=get_main_menu_1(chat_id))
 
 @bot1.message_handler(func=lambda m: m.text == '🔙 Back to Menu')
 def back_to_menu(message):
     user_states[message.chat.id] = {}
-    bot1.send_message(message.chat.id, "Main Menu:", reply_markup=get_main_menu_1(message.chat.id))
+    bot1.send_message(message.chat.id, "Main Menu:", reply_markup=get_main_menu_1(chat_id))
 
 @bot1.message_handler(func=lambda m: m.text == '⚙️ Admin Panel')
 def admin_panel(message):
@@ -1340,7 +1382,7 @@ def retry_os_cb(call):
     CHECKPOINT_RETRY_POOL[rid]['os_type'] = os_type
     
     mk = InlineKeyboardMarkup()
-    langs = ['us', 'bd', 'de', 'fr', 'br', 'id']
+    langs = ['us', 'bd', 'de', 'fr', 'br', 'id', 'jp', 'th', 'in', 'il', 'cz']
     row = []
     for l in langs:
         row.append(InlineKeyboardButton(l.upper(), callback_data=f"retry_lang_{rid}_{l}"))
@@ -1693,7 +1735,7 @@ def delete_otps_bot(message):
     try:
         supabase.table("otps").delete().neq("id", 0).execute()
         bot2.send_message(message.chat.id, "✅ All OTPs deleted.")
-    except Exception as e: bot2.send_message(message.chat.id, f"Err: {e}")
+    except Exception as e: bot2.send_message(chat_id, f"Err: {e}")
 
 @bot2.message_handler(commands=['getcsv'])
 @bot2.message_handler(func=lambda m: m.text == '📁 Download ALL Success')
@@ -1705,7 +1747,7 @@ def send_csv_all(message):
         out = [[x.get('uid'), x.get('password'), x.get('cookie'), x.get('full_combo')] for x in rows]
         mem = _write_csv(['UID', 'PASSWORD', 'COOKIE', 'FULL_MAIL'], out)
         bot2.send_document(message.chat.id, mem, visible_file_name="all_success.csv", caption="All Success")
-    except Exception as e: bot2.send_message(message.chat.id, f"Err: {e}")
+    except Exception as e: bot2.send_message(chat_id, f"Err: {e}")
 
 @bot2.message_handler(commands=['getfailed'])
 @bot2.message_handler(func=lambda m: m.text == '❌ Download ALL Failed')
@@ -1717,9 +1759,8 @@ def send_failed_all(message):
         out = [[x.get('full_combo'), x.get('reason')] for x in rows]
         mem = _write_csv(['FULL_MAIL', 'REASON'], out)
         bot2.send_document(message.chat.id, mem, visible_file_name="all_failed.csv", caption="All Failed")
-    except Exception as e: bot2.send_message(message.chat.id, f"Err: {e}")
+    except Exception as e: bot2.send_message(chat_id, f"Err: {e}")
 
-# ─── NEW: Today's success/failed direct commands ───
 @bot2.message_handler(func=lambda m: m.text == '📥 Today Success')
 def send_today_success(message):
     if not is_authorized(message.chat.id): return
