@@ -244,6 +244,8 @@ LANG_MAP = {
     'in': ('hi-IN,hi;q=0.9,en-IN;q=0.8,en;q=0.7', 'Asia/Kolkata'),
     'il': ('he-IL,he;q=0.9,en;q=0.8', 'Asia/Jerusalem'),
     'cz': ('cs-CZ,cs;q=0.9,en;q=0.8', 'Europe/Prague'),
+    'kr': ('ko-KR,ko;q=0.9,en;q=0.8', 'Asia/Seoul'),
+    'sk': ('sk-SK,sk;q=0.9,en;q=0.8', 'Europe/Bratislava'),
 }
 
 DEFAULT_FIRST_NAMES = ['Arafat', 'Rakib', 'Sabbir', 'Nayeem', 'Rifat', 'Tanvir', 'Shakib', 'Sajid', 'John', 'David', 'Michael', 'James']
@@ -258,20 +260,26 @@ PORTUGUESE_LAST_NAMES = ["Silva", "Santos", "Oliveira", "Souza", "Rodrigues", "F
 FRENCH_FIRST_NAMES = ["Jean", "Pierre", "Michel", "André", "Philippe", "Louis", "Nicolas", "François", "Alain", "Julien", "Bernard", "Marcel", "Daniel", "Paul", "Gérard", "Robert", "Patrick", "Henri", "Jacques", "Claude", "Éric", "Christian", "Georges", "René", "Pascal", "David", "Olivier", "Laurent", "Stéphane", "Thierry", "Thomas", "Sébastien", "Alexandre", "Vincent", "Christophe", "Maxime", "Jérôme", "Frédéric", "Xavier", "Fabrice", "Mathieu", "Antoine", "Romain", "Benjamin", "Guillaume", "Damien", "Yves", "Hugo", "Lucas", "Jules", "Léo", "Gabriel", "Raphaël", "Arthur", "Nathan", "Ethan", "Enzo", "Mathis", "Noah", "Tom"]
 FRENCH_LAST_NAMES = ["Martin", "Bernard", "Thomas", "Petit", "Robert", "Richard", "Durand", "Dubois", "Moreau", "Laurent", "Simon", "Michel", "Lefebvre", "Leroy", "Roux", "David", "Bertrand", "Morel", "Fournier", "Girard", "Bonnet", "Dupont", "Lambert", "Fontaine", "Rousseau", "Vincent", "Muller", "Lefevre", "Faure", "Andre", "Mercier", "Blanc", "Guerin", "Boyer", "Garnier", "Chevalier", "Francois", "Legrand", "Gauthier", "Garcia", "Perrin", "Robin", "Clement", "Morin", "Nicolas", "Henry", "Roussel", "Mathieu", "Gautier", "Masson", "Marchand", "Duval", "Denis", "Dumont", "Marie", "Lemaire", "Noel", "Meyer", "Dufour", "Meunier"]
 
-JAPANESE_FIRST_NAMES = ["Haruto", "Yuto", "Sota", "Yuki", "Hayato", "Ren", "Kaito", "Daiki", "Riku", "Takumi", "Hina", "Yui", "Sakura", "Aoi", "Rin", "Mei", "Hana", "Koharu", "Mio", "Nanami"]
-JAPANESE_LAST_NAMES = ["Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Yamamoto", "Nakamura", "Kobayashi", "Kato", "Yoshida", "Yamada", "Sasaki", "Yamaguchi", "Matsumoto", "Inoue", "Kimura", "Hayashi", "Shimizu", "Mori"]
+JAPANESE_FIRST_NAMES = ["陽翔", "悠真", "颯太", "結翔", "湊", "樹", "大和", "朝陽", "蒼", "律", "陽葵", "凛", "詩", "芽依", "結菜", "咲良", "葵", "琴葉", "澪", "莉子"]
+JAPANESE_LAST_NAMES = ["佐藤", "鈴木", "高橋", "田中", "渡辺", "伊藤", "山本", "中村", "小林", "加藤", "吉田", "山田", "佐々木", "山口", "松本", "井上", "木村", "林", "清水", "森"]
 
-THAI_FIRST_NAMES = ["Somchai", "Somsak", "Somporn", "Nattapong", "Pongsakorn", "Kittipong", "Thanawat", "Wichai", "Anan", "Chaiwat", "Supaporn", "Nattaya", "Pornthip", "Siriporn", "Kannika", "Patcharee", "Wilaiwan", "Jintana", "Thidarat", "chanok"]
-THAI_LAST_NAMES = ["Saetang", "Saelee", "Saechao", "Charoen", "Prasert", "Wattana", "Srisai", "Boonmee", "Khamphai", "Phromma", "Thongchai", "Rattanaporn", "Chanthaburi", "Sukhum", "Kaewta", "Nanthachai", "Chaiyaporn", "Phetcharat", "Suwannachai", "Bunyawat"]
+THAI_FIRST_NAMES = ["สมชาย", "สมศักดิ์", "สมพร", "ณัฐพงษ์", "พงศกร", "กิตติพงษ์", "ธนวัฒน์", "วิชัย", "อนันต์", "ชัยวัฒน์", "สุภาพร", "ณัฐยา", "พรทิพย์", "ศิริพร", "กรรณิการ์", "พัชรี", "วิไลวรรณ", "จินตนา", "ธิดารัตน์", "ชนก"]
+THAI_LAST_NAMES = ["แซ่ตั้ง", "แซ่ลี้", "แซ่เฉิน", "เจริญ", "ประเสริฐ", "วัฒนา", "ศรีใส", "บุญมี", "คำไพ", "พรหมมา", "ธงชัย", "รัตนพร", "จันทบุรี", "สุขุม", "แก้วตา", "นันทชัย", "ไชยพร", "เพชรรัตน์", "สุวรรณชัย", "บุญญวัฒน์"]
 
 INDIAN_FIRST_NAMES = ["Aarav", "Vivaan", "Aditya", "Vihaan", "Arjun", "Sai", "Reyansh", "Ayaan", "Krishna", "Ishaan", "Ananya", "Diya", "Aadhya", "Kavya", "Anvi", "Riya", "Prisha", "Siya", "Myra", "Neha"]
 INDIAN_LAST_NAMES = ["Sharma", "Verma", "Patel", "Reddy", "Nair", "Kumar", "Singh", "Gupta", "Mehta", "Joshi", "Rao", "Iyer", "Das", "Chatterjee", "Kulkarni", "Desai", "Malhotra", "Kapoor", "Bhat", "Pillai"]
 
-ISRAELI_FIRST_NAMES = ["Noam", "Uri", "David", "Ariel", "Eitan", "Yonatan", "Omer", "Itai", "Lior", "Daniel", "Maya", "Tamar", "Noa", "Yael", "Shira", "Talia", "Ella", "Adi", "Roni", "Michal"]
-ISRAELI_LAST_NAMES = ["Cohen", "Levi", "Mizrahi", "Biton", "Peretz", "Dahan", "Avraham", "Friedman", "Malka", "Azoulay", "Katz", "Yosef", "Amar", "Gabay", "Shapiro", "Ben-David", "Goldstein", "Rosen", "Harel", "Tal"]
+ISRAELI_FIRST_NAMES = ["נועם", "אורי", "דוד", "אריאל", "איתן", "יונתן", "עומר", "איתי", "ליאור", "דניאל", "מאיה", "תמר", "נועה", "יעל", "שירה", "טליה", "אלה", "עדי", "רוני", "מיכל"]
+ISRAELI_LAST_NAMES = ["כהן", "לוי", "מזרחי", "ביטון", "פרץ", "דהן", "אברהם", "פרידמן", "מלכה", "אזולאי", "כץ", "יוסף", "עמר", "גבאי", "שפירא", "בן-דוד", "גולדשטיין", "רוזן", "הראל", "טל"]
 
-CZECH_FIRST_NAMES = ["Jakub", "Jan", "Tomas", "Lukas", "Matej", "David", "Filip", "Vojtech", "Ondrej", "Adam", "Tereza", "Eliska", "Anna", "Adela", "Karolina", "Kristyna", "Natálie", "Katerina", "Veronika", "Barbora"]
-CZECH_LAST_NAMES = ["Novak", "Svoboda", "Novotny", "Dvorak", "Cerny", "Prochazka", "Kucera", "Vesely", "Horak", "Nemec", "Marek", "Pokorny", "Pospisil", "Hajek", "Jelinek", "Kral", "Ruzicka", "Benes", "Fiala", "Sedlacek"]
+CZECH_FIRST_NAMES = ["Jakub", "Jan", "Tomáš", "Lukáš", "Matěj", "David", "Filip", "Vojtěch", "Ondřej", "Adam", "Tereza", "Eliška", "Anna", "Adéla", "Karolína", "Kristýna", "Natálie", "Kateřina", "Veronika", "Barbora"]
+CZECH_LAST_NAMES = ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horák", "Němec", "Marek", "Pokorný", "Pospíšil", "Hájek", "Jelínek", "Král", "Růžička", "Beneš", "Fiala", "Sedláček"]
+
+KOREAN_FIRST_NAMES = ["민준", "서준", "지호", "준우", "현우", "도윤", "연우", "시우", "지원", "하준", "서연", "지우", "서윤", "하윤", "지윤", "소은", "민서", "채영", "유나", "하연"]
+KOREAN_LAST_NAMES = ["김", "이", "박", "최", "정", "강", "조", "윤", "장", "임", "한", "오", "서", "신", "권", "황", "안", "송", "전", "홍"]
+
+SLOVAK_FIRST_NAMES = ["Jakub", "Samuel", "Tomáš", "Adam", "Oliver", "Michal", "Lukáš", "Filip", "Matej", "Martin", "Sofia", "Nela", "Nina", "Ema", "Natália", "Eliška", "Viktor", "Richard", "Dominik", "Karolína"]
+SLOVAK_LAST_NAMES = ["Horváth", "Kováč", "Varga", "Tóth", "Nagy", "Molnár", "Baláž", "Szabó", "Kováčik", "Lukáč", "Kráľ", "Urban", "Kolár", "Šimko", "Polák", "Németh", "Sedlák", "Bárta", "Hudák", "Gajdoš"]
 
 SCREEN_PROFILES = [(390, 844, 3.0), (393, 852, 3.0), (428, 926, 3.0), (430, 932, 3.0), (375, 812, 3.0)]
 
@@ -341,6 +349,8 @@ def fb_create_account(email, password, lang_code, custom_fname, custom_lname, pr
         elif lang_code == 'in': firstname, lastname = random.choice(INDIAN_FIRST_NAMES), random.choice(INDIAN_LAST_NAMES)
         elif lang_code == 'il': firstname, lastname = random.choice(ISRAELI_FIRST_NAMES), random.choice(ISRAELI_LAST_NAMES)
         elif lang_code == 'cz': firstname, lastname = random.choice(CZECH_FIRST_NAMES), random.choice(CZECH_LAST_NAMES)
+        elif lang_code == 'kr': firstname, lastname = random.choice(KOREAN_FIRST_NAMES), random.choice(KOREAN_LAST_NAMES)
+        elif lang_code == 'sk': firstname, lastname = random.choice(SLOVAK_FIRST_NAMES), random.choice(SLOVAK_LAST_NAMES)
         else: firstname, lastname = random.choice(DEFAULT_FIRST_NAMES), random.choice(DEFAULT_LAST_NAMES)
 
         data = {
@@ -637,6 +647,8 @@ HTML_TEMPLATE = """
                     <option value="in">Indian (IN)</option>
                     <option value="il">Hebrew / Israel (IL)</option>
                     <option value="cz">Czech (CZ)</option>
+                    <option value="kr">Korean (KR)</option>
+                    <option value="sk">Slovak (SK)</option>
                 </select>
                 <button class="btn" id="startBtn" onclick="startBatch()">▶ START</button>
                 <button class="btn stop" id="stopBtn" onclick="stopBatch()">🛑 STOP</button>
@@ -705,6 +717,7 @@ HTML_TEMPLATE = """
                     <option value="fr">FR</option><option value="de">DE</option><option value="br">BR</option>
                     <option value="id">ID</option><option value="ru">RU</option><option value="gb">GB</option><option value="ca">CA</option>
                     <option value="jp">JP</option><option value="th">TH</option><option value="il">IL</option><option value="cz">CZ</option>
+                    <option value="kr">KR</option><option value="sk">SK</option>
                 </select>
                 <button class="btn" onclick="setProxyCountry()" style="background:#8b5cf6;">Update Country</button>
             </div>
@@ -1249,7 +1262,7 @@ def proxy_menu(message):
 @bot1.message_handler(func=lambda m: m.text == '🌍 Proxy Country')
 def proxy_country_menu(message):
     if str(message.chat.id) != ADMIN_ID: return
-    countries = ['us', 'bd', 'in', 'fr', 'de', 'br', 'id', 'ru', 'gb', 'ca', 'jp', 'th', 'il', 'cz']
+    countries = ['us', 'bd', 'in', 'fr', 'de', 'br', 'id', 'ru', 'gb', 'ca', 'jp', 'th', 'il', 'cz', 'kr', 'sk']
     mk = InlineKeyboardMarkup()
     row = []
     for c in countries:
@@ -1382,7 +1395,7 @@ def retry_os_cb(call):
     CHECKPOINT_RETRY_POOL[rid]['os_type'] = os_type
     
     mk = InlineKeyboardMarkup()
-    langs = ['us', 'bd', 'de', 'fr', 'br', 'id', 'jp', 'th', 'in', 'il', 'cz']
+    langs = ['us', 'bd', 'de', 'fr', 'br', 'id', 'jp', 'th', 'in', 'il', 'cz', 'kr', 'sk']
     row = []
     for l in langs:
         row.append(InlineKeyboardButton(l.upper(), callback_data=f"retry_lang_{rid}_{l}"))
