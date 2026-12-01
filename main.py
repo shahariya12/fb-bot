@@ -60,6 +60,12 @@ PROXY_COUNTRY = "fr"
 CHECKPOINT_RETRY_POOL = {}
 LAST_BATCH_CONFIG = {}
 
+# ══════════════════════════════════════════════════════════
+# AUTO MODE DEFAULTS
+# ══════════════════════════════════════════════════════════
+AUTO_BATCH_SIZE = 5
+AUTO_DELAY_MINUTES = 5
+
 def add_web_log(msg, color="white"):
     global WEB_LOGS
     t = datetime.datetime.now().strftime("%H:%M:%S")
@@ -410,9 +416,9 @@ def resend_otp(session, uid, proxy):
     except: return False
 
 # ══════════════════════════════════════════════════════════
-# BATCH EXECUTION
+# BATCH EXECUTION (WITH AUTO MODE)
 # ══════════════════════════════════════════════════════════
-def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail_name, use_proxy, os_type, is_web=False):
+def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail_name, use_proxy, os_type, is_web=False, auto_mode=False, auto_batch_size=5, auto_delay_minutes=5):
     global IS_RUNNING, WEB_STATE, CURRENT_BATCH_ID, CURRENT_BATCH_NUMBER
 
     CURRENT_BATCH_ID += 1
@@ -423,7 +429,8 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
     IS_RUNNING = True
     CANCEL_EVENT.clear()
     success_count = 0; fail_count = 0
-    WEB_STATE["total"] = len(email_data_list)
+    total_count = len(email_data_list)
+    WEB_STATE["total"] = total_count
     WEB_STATE["success"] = 0
     WEB_STATE["batch_number"] = my_batch_number
 
@@ -436,10 +443,10 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
             IS_RUNNING = False
             return
         random.shuffle(proxies)
-        for i in range(len(email_data_list)):
+        for i in range(total_count):
             proxy_dicts.append(parse_proxy(proxies[i % len(proxies)]))
     else:
-        proxy_dicts = [None] * len(email_data_list)
+        proxy_dicts = [None] * total_count
 
     def process_one(item, idx, total):
         nonlocal success_count, fail_count
@@ -507,10 +514,40 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
             else:
                 add_web_log(fail_text, "red")
 
-    workers = min(len(email_data_list), 20)
-    with ThreadPoolExecutor(max_workers=workers) as executor:
-        futures = [executor.submit(process_one, item, i+1, len(email_data_list)) for i, item in enumerate(email_data_list)]
-        for future in futures: future.result()
+    # 🔥 AUTO MODE: split into chunks
+    if auto_mode and total_count > auto_batch_size:
+        chunks = [list(range(i, min(i + auto_batch_size, total_count)))
+                  for i in range(0, total_count, auto_batch_size)]
+    else:
+        chunks = [list(range(total_count))]
+
+    for chunk_idx, chunk_indices in enumerate(chunks):
+        if CANCEL_EVENT.is_set() or my_batch_id != CURRENT_BATCH_ID: break
+
+        # 🕐 Wait before chunks (except first)
+        if chunk_idx > 0:
+            wait_msg = f"⏳ **Auto Mode:** Waiting {auto_delay_minutes} min before chunk {chunk_idx+1}/{len(chunks)} ({len(chunk_indices)} accounts)..."
+            if not is_web and chat_id:
+                try: bot1.send_message(chat_id, wait_msg, parse_mode='Markdown')
+                except: pass
+            else:
+                add_web_log(wait_msg, "yellow")
+
+            remaining = auto_delay_minutes * 60
+            while remaining > 0:
+                if CANCEL_EVENT.wait(timeout=1): break
+                remaining -= 1
+
+            if CANCEL_EVENT.is_set() or my_batch_id != CURRENT_BATCH_ID: break
+
+        # 🚀 Run chunk
+        workers = min(len(chunk_indices), 20)
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            futures = [
+                executor.submit(process_one, email_data_list[item_idx], item_idx + 1, total_count)
+                for item_idx in chunk_indices
+            ]
+            for future in futures: future.result()
 
     if my_batch_id != CURRENT_BATCH_ID: return
 
@@ -521,7 +558,8 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
         finish_msg = f"🎉 **Batch #{my_batch_number} Finished!**\n✅ Success: {success_count}\n❌ Failed: {fail_count}\n\n👉 _/start to open menu_"
 
     if not is_web and chat_id:
-        bot1.send_message(chat_id, finish_msg, parse_mode='Markdown', reply_markup=get_main_menu_1(chat_id))
+        try: bot1.send_message(chat_id, finish_msg, parse_mode='Markdown', reply_markup=get_main_menu_1(chat_id))
+        except: pass
     else:
         add_web_log(f"Finished! B#{my_batch_number} — Success: {success_count}, Failed: {fail_count}", "yellow")
 
@@ -602,6 +640,7 @@ HTML_TEMPLATE = """
         .nav-item { flex: 1; text-align: center; padding: 15px 0; color: #94a3b8; font-size: 12px; text-decoration: none; font-weight: bold; }
         .nav-item.active { color: #0ea5e9; }
         .hidden { display: none !important; }
+        .auto-config { background: #0f172a; padding: 12px; border-radius: 8px; margin-bottom: 12px; border: 1px dashed #334155; }
     </style>
 </head>
 <body>
@@ -650,6 +689,21 @@ HTML_TEMPLATE = """
                     <option value="kr">Korean (KR)</option>
                     <option value="sk">Slovak (SK)</option>
                 </select>
+
+                <!-- 🆕 AUTO MODE -->
+                <label>⚡ Process Mode</label>
+                <select id="autoMode" onchange="toggleAuto()">
+                    <option value="normal">🚀 Normal (all at once)</option>
+                    <option value="auto">⚡ Auto Mode (batch + delay)</option>
+                </select>
+                <div id="autoConfig" class="auto-config" style="display:none;">
+                    <label>Batch Size (accounts per round)</label>
+                    <input type="number" id="autoBatchSize" value="5" min="1" max="50">
+                    <label>Delay between batches (minutes)</label>
+                    <input type="number" id="autoDelay" value="5" min="1" max="120">
+                </div>
+                <!-- 🆕 END -->
+
                 <button class="btn" id="startBtn" onclick="startBatch()">▶ START</button>
                 <button class="btn stop" id="stopBtn" onclick="stopBatch()">🛑 STOP</button>
             </div>
@@ -742,6 +796,7 @@ HTML_TEMPLATE = """
 <script>
     function togglePass() { document.getElementById('customPass').style.display = document.getElementById('passMode').value === 'custom' ? 'block' : 'none'; }
     function toggleName() { document.getElementById('customName').style.display = document.getElementById('nameMode').value === 'custom' ? 'block' : 'none'; }
+    function toggleAuto() { document.getElementById('autoConfig').style.display = document.getElementById('autoMode').value === 'auto' ? 'block' : 'none'; }
     
     function hideAll() {
         document.getElementById('mainForm').classList.add('hidden');
@@ -800,7 +855,6 @@ HTML_TEMPLATE = """
         else alert("Error: " + data.msg);
     }
 
-    // ─── PROXY SYSTEM ───
     async function loadProxies() {
         const res = await fetch('/api/proxies');
         const data = await res.json();
@@ -844,7 +898,6 @@ HTML_TEMPLATE = """
         alert("Proxy country updated to: " + country.toUpperCase());
     }
 
-    // ─── BATCH START/STOP ───
     async function startBatch() {
         const rawEmails = document.getElementById('emails').value.trim();
         if (!rawEmails) return alert("Enter emails!");
@@ -862,7 +915,10 @@ HTML_TEMPLATE = """
                 name_mode: document.getElementById('nameMode').value,
                 custom_name: document.getElementById('customName').value,
                 hotmail_name: document.getElementById('hotmailName').value,
-                lang: document.getElementById('lang').value
+                lang: document.getElementById('lang').value,
+                auto_mode: document.getElementById('autoMode').value,
+                auto_batch_size: parseInt(document.getElementById('autoBatchSize').value) || 5,
+                auto_delay_minutes: parseInt(document.getElementById('autoDelay').value) || 5
             })
         });
     }
@@ -1041,7 +1097,6 @@ def api_batches():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-# ─── NEW: PROXY API ROUTES ───
 @app.route('/api/proxies')
 def api_get_proxies():
     if not session.get('logged_in'): return jsonify({"error": "Unauthorized"}), 401
@@ -1102,11 +1157,20 @@ def api_start():
     
     lang = data.get('lang', 'us')
     
+    # Auto mode params
+    auto_mode = data.get('auto_mode', 'normal') == 'auto'
+    auto_bs = int(data.get('auto_batch_size', 5))
+    auto_dm = int(data.get('auto_delay_minutes', 5))
+    
+    if auto_mode:
+        add_web_log(f"⚡ AUTO MODE: {auto_bs} accounts per round, {auto_dm}min delay", "yellow")
+    
     threading.Thread(target=execute_batch, args=(
         None, edl, password, lang,
         data.get('custom_name', '') if data.get('name_mode') == 'custom' else '',
         data.get('hotmail_name', '').strip(),
-        data['proxy_mode'] == 'yes', data.get('os_mode', 'ios'), True
+        data['proxy_mode'] == 'yes', data.get('os_mode', 'ios'), True,
+        auto_mode, auto_bs, auto_dm
     )).start()
     return jsonify({"status": "started"})
 
@@ -1426,7 +1490,7 @@ def retry_lang_cb(call):
     threading.Thread(target=execute_batch, args=(
         chat_id, [{"email": item['email'], "full_combo": item['full_combo']}],
         cfg['password'], lang, cfg['custom_name'], "",
-        cfg['use_proxy'], os_type, False
+        cfg['use_proxy'], os_type, False, False, 5, 5
     )).start()
 
 def process_extracted_emails(chat_id, edl):
@@ -1678,6 +1742,24 @@ def handle_inputs(message):
             del user_states[chat_id]
             return bot1.send_message(chat_id, "Cancelled.", reply_markup=get_main_menu_1(chat_id))
         st['lang'] = message.text.strip().lower()[:2]
+        # 🆕 Ask Auto mode
+        st['step'] = 'auto_mode'
+        m = ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
+        m.add('⚡ Auto Mode (5/5min)', '🚀 Normal (all at once)')
+        m.add('🔙 Cancel')
+        bot1.send_message(chat_id, "⚡ **Process Mode?**\n\nAuto = 5 accounts → 5 min wait → 5 accounts → ...", reply_markup=m, parse_mode='Markdown')
+
+    # 🆕 Auto Mode step
+    elif st['step'] == 'auto_mode':
+        if 'Auto Mode' in message.text:
+            st['auto_mode'] = True
+        elif 'Normal' in message.text:
+            st['auto_mode'] = False
+        elif 'Cancel' in message.text:
+            del user_states[chat_id]
+            return bot1.send_message(chat_id, "Cancelled.", reply_markup=get_main_menu_1(chat_id))
+        else:
+            return bot1.send_message(chat_id, "❌ From buttons.")
         start_batch_from_state(chat_id, st)
 
 def show_proxy_menu(chat_id):
@@ -1695,6 +1777,7 @@ def start_batch_from_state(chat_id, st):
     global LAST_BATCH_CONFIG
     lang = st['lang']
     st['step'] = None
+    auto_mode = st.get('auto_mode', False)
     
     LAST_BATCH_CONFIG[chat_id] = {
         'password': st['password'],
@@ -1705,11 +1788,13 @@ def start_batch_from_state(chat_id, st):
         'os_type': st['os_type']
     }
     
-    bot1.send_message(chat_id, f"⚙️ {len(st['email_data_list'])} accounts | Lang: {lang.upper()} | OS: {st['os_type'].upper()}...", reply_markup=ReplyKeyboardRemove())
+    mode_str = "⚡ AUTO (5/5min)" if auto_mode else "🚀 NORMAL"
+    bot1.send_message(chat_id, f"⚙️ {len(st['email_data_list'])} accounts | Lang: {lang.upper()} | OS: {st['os_type'].upper()} | {mode_str}...", reply_markup=ReplyKeyboardRemove())
     threading.Thread(target=execute_batch, args=(
         chat_id, st['email_data_list'], st['password'], lang,
         st['custom_name'], "",
-        st['use_proxy'], st['os_type'], False
+        st['use_proxy'], st['os_type'], False,
+        auto_mode, AUTO_BATCH_SIZE, AUTO_DELAY_MINUTES
     )).start()
 
 # ══════════════════════════════════════════════════════════
@@ -1748,7 +1833,7 @@ def delete_otps_bot(message):
     try:
         supabase.table("otps").delete().neq("id", 0).execute()
         bot2.send_message(message.chat.id, "✅ All OTPs deleted.")
-    except Exception as e: bot2.send_message(chat_id, f"Err: {e}")
+    except Exception as e: bot2.send_message(message.chat.id, f"Err: {e}")
 
 @bot2.message_handler(commands=['getcsv'])
 @bot2.message_handler(func=lambda m: m.text == '📁 Download ALL Success')
@@ -1760,7 +1845,7 @@ def send_csv_all(message):
         out = [[x.get('uid'), x.get('password'), x.get('cookie'), x.get('full_combo')] for x in rows]
         mem = _write_csv(['UID', 'PASSWORD', 'COOKIE', 'FULL_MAIL'], out)
         bot2.send_document(message.chat.id, mem, visible_file_name="all_success.csv", caption="All Success")
-    except Exception as e: bot2.send_message(chat_id, f"Err: {e}")
+    except Exception as e: bot2.send_message(message.chat.id, f"Err: {e}")
 
 @bot2.message_handler(commands=['getfailed'])
 @bot2.message_handler(func=lambda m: m.text == '❌ Download ALL Failed')
@@ -1772,7 +1857,7 @@ def send_failed_all(message):
         out = [[x.get('full_combo'), x.get('reason')] for x in rows]
         mem = _write_csv(['FULL_MAIL', 'REASON'], out)
         bot2.send_document(message.chat.id, mem, visible_file_name="all_failed.csv", caption="All Failed")
-    except Exception as e: bot2.send_message(chat_id, f"Err: {e}")
+    except Exception as e: bot2.send_message(message.chat.id, f"Err: {e}")
 
 @bot2.message_handler(func=lambda m: m.text == '📥 Today Success')
 def send_today_success(message):
