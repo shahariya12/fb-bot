@@ -47,6 +47,18 @@ bot1 = telebot.TeleBot(BOT_TOKEN_1)
 bot2 = telebot.TeleBot(BOT_TOKEN_2)
 
 # ══════════════════════════════════════════════════════════
+# VERSION MAP (V1 = limited, V2 = www)
+# ══════════════════════════════════════════════════════════
+FB_VERSION_MAP = {
+    "v1": "https://limited.facebook.com",
+    "v2": "https://www.facebook.com",
+}
+FB_REG_BASE = FB_VERSION_MAP["v1"]
+
+GRAPHQL_URL = "https://web.facebook.com/api/graphql/"
+AUTH_FILE = "authorized_users.txt"
+
+# ══════════════════════════════════════════════════════════
 # GLOBALS
 # ══════════════════════════════════════════════════════════
 IS_RUNNING = False
@@ -60,9 +72,6 @@ PROXY_COUNTRY = "fr"
 CHECKPOINT_RETRY_POOL = {}
 LAST_BATCH_CONFIG = {}
 
-# ══════════════════════════════════════════════════════════
-# AUTO MODE DEFAULTS
-# ══════════════════════════════════════════════════════════
 AUTO_BATCH_SIZE = 5
 AUTO_DELAY_MINUTES = 5
 
@@ -167,10 +176,6 @@ app = Flask('')
 CORS(app)
 app.secret_key = "SOHAV_SECRET_KEY_123"
 
-FB_REG_BASE = "https://limited.facebook.com"
-GRAPHQL_URL = "https://web.facebook.com/api/graphql/"
-AUTH_FILE = "authorized_users.txt"
-
 def load_auth_users():
     if os.path.exists(AUTH_FILE):
         with open(AUTH_FILE, 'r') as f:
@@ -218,9 +223,6 @@ def get_code_via_api(combo, code_type="facebook"):
     except Exception as e:
         return None, str(e)
 
-# ══════════════════════════════════════════════════════════
-# AUTO OTP FETCHER
-# ══════════════════════════════════════════════════════════
 def fetch_otp_from_hotmail(email_addr, full_combo, chat_id=None):
     deadline = time.time() + (2 * 60 * 60)
     while time.time() < deadline:
@@ -296,7 +298,7 @@ def build_fingerprint(os_type="ios", lang_code="us"):
         ua = random.choice(IOS_USER_AGENTS); imp = "safari15_5"
     sw, sh, _ = random.choice(SCREEN_PROFILES)
     lang_header = LANG_MAP.get(lang_code, LANG_MAP['us'])[0]
-    
+
     return {
         "impersonate": imp,
         "pringer": hashlib.sha256(f"{ua}-{sw}x{sh}-{uuid.uuid4()}".encode()).hexdigest()[:32],
@@ -313,9 +315,11 @@ def build_cookie_header(cookies):
     parts.extend(f"{k}={v}" for k, v in cookies.items() if k not in order)
     return '; '.join(parts)
 
-def warmup_session(session, fp, proxy):
+def warmup_session(session, fp, proxy, base_url=None):
+    if base_url is None:
+        base_url = FB_REG_BASE
     if CANCEL_EVENT.is_set(): return {}, ""
-    steps = ["https://www.facebook.com/", f"{FB_REG_BASE}/reg/?cid=103"]
+    steps = ["https://www.facebook.com/", f"{base_url}/reg/?cid=103"]
     collected, last_lsd = {}, "AdS-QY2mYrCcHP7sVf7ynTA6vTc"
     for url in steps:
         if CANCEL_EVENT.is_set(): return {}, ""
@@ -329,20 +333,21 @@ def warmup_session(session, fp, proxy):
             if CANCEL_EVENT.wait(timeout=1): return {}, ""
     return collected, last_lsd
 
-def fb_create_account(email, password, lang_code, custom_fname, custom_lname, proxy_dict, os_type):
+def fb_create_account(email, password, lang_code, custom_fname, custom_lname, proxy_dict, os_type, version="v1"):
     if CANCEL_EVENT.is_set(): return (None, 'CANCELLED')
+    base_url = FB_VERSION_MAP.get(version, FB_REG_BASE)
     session = cureq.Session()
-    
+
     fp = build_fingerprint(os_type, lang_code)
-    cookies_warm, lsd_token = warmup_session(session, fp, proxy_dict)
+    cookies_warm, lsd_token = warmup_session(session, fp, proxy_dict, base_url)
     if CANCEL_EVENT.is_set(): return (None, 'CANCELLED')
-    
+
     if CANCEL_EVENT.wait(timeout=random.uniform(15.0, 30.0)):
         return (None, 'CANCELLED')
 
     reg_fp = build_fingerprint(os_type, lang_code)
     try:
-        r = session.get(f"{FB_REG_BASE}/reg/?cid=103", headers=reg_fp["headers"], impersonate=reg_fp["impersonate"], proxies=proxy_dict, timeout=10)
+        r = session.get(f"{base_url}/reg/?cid=103", headers=reg_fp["headers"], impersonate=reg_fp["impersonate"], proxies=proxy_dict, timeout=10)
         m = re.search(r'"LSD",\[\],\{"token":"([^"]+)"', r.text)
         lsd = m.group(1) if m else lsd_token
 
@@ -373,15 +378,15 @@ def fb_create_account(email, password, lang_code, custom_fname, custom_lname, pr
         headers = dict(reg_fp["headers"])
         headers.update({
             'Content-Type': 'application/x-www-form-urlencoded', 'x-response-format': 'JSONStream',
-            'x-asbd-id': '359341', 'x-requested-with': 'XMLHttpRequest', 'origin': FB_REG_BASE,
-            'referer': f"{FB_REG_BASE}/reg/?cid=103", 'x-fb-lsd': lsd,
+            'x-asbd-id': '359341', 'x-requested-with': 'XMLHttpRequest', 'origin': base_url,
+            'referer': f"{base_url}/reg/?cid=103", 'x-fb-lsd': lsd,
             "Cookie": build_cookie_header(cookies_warm)
         })
-        
+
         if CANCEL_EVENT.wait(timeout=random.uniform(3.0, 6.0)):
             return (None, 'CANCELLED')
-            
-        r = session.post(f"{FB_REG_BASE}/reg/submit/?app_id=103&multi_step_form=1",
+
+        r = session.post(f"{base_url}/reg/submit/?app_id=103&multi_step_form=1",
                          headers=headers, data=data, impersonate=reg_fp["impersonate"], proxies=proxy_dict, timeout=30)
     except:
         return (None, 'POST_FAIL')
@@ -416,9 +421,10 @@ def resend_otp(session, uid, proxy):
     except: return False
 
 # ══════════════════════════════════════════════════════════
-# BATCH EXECUTION (WITH AUTO MODE)
+# BATCH EXECUTION
 # ══════════════════════════════════════════════════════════
-def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail_name, use_proxy, os_type, is_web=False, auto_mode=False, auto_batch_size=5, auto_delay_minutes=5):
+def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail_name, use_proxy, os_type,
+                  is_web=False, auto_mode=False, auto_batch_size=5, auto_delay_minutes=5, version="v1"):
     global IS_RUNNING, WEB_STATE, CURRENT_BATCH_ID, CURRENT_BATCH_NUMBER
 
     CURRENT_BATCH_ID += 1
@@ -466,11 +472,11 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
 
         status_msg = None
         if not is_web and chat_id:
-            status_msg = bot1.send_message(chat_id, f"⏳ [{idx}/{total}] B#{my_batch_number}: `{email}`\n🔌 `{proxy_ip}`", parse_mode='Markdown')
+            status_msg = bot1.send_message(chat_id, f"⏳ [{idx}/{total}] B#{my_batch_number} [{version.upper()}]: `{email}`\n🔌 `{proxy_ip}`", parse_mode='Markdown')
         else:
-            add_web_log(f"[B{my_batch_number}][{idx}/{total}] {email} (Proxy: {proxy_ip})", "cyan")
+            add_web_log(f"[B{my_batch_number}][{idx}/{total}] {email} (Proxy: {proxy_ip}, {version.upper()})", "cyan")
 
-        res, err = fb_create_account(email, password, lang, c_fname, c_lname, assigned_proxy, os_type)
+        res, err = fb_create_account(email, password, lang, c_fname, c_lname, assigned_proxy, os_type, version)
         if CANCEL_EVENT.is_set() or my_batch_id != CURRENT_BATCH_ID: return
 
         if res:
@@ -484,7 +490,7 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
             except Exception as e:
                 print(f"Supabase Save Error: {e}")
 
-            msg_text = f"✅ **SUCCESS** (B#{my_batch_number})\n📧 `{email}`\n🔌 `{proxy_ip}`"
+            msg_text = f"✅ **SUCCESS** (B#{my_batch_number} | {version.upper()})\n📧 `{email}`\n🔌 `{proxy_ip}`"
             if not is_web and chat_id:
                 bot1.edit_message_text(msg_text, chat_id=chat_id, message_id=status_msg.message_id, parse_mode='Markdown')
             else:
@@ -502,7 +508,7 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
             except Exception as e:
                 print(f"Supabase Error: {e}")
 
-            fail_text = f"❌ `{email}` Failed: {err} (B#{my_batch_number})\n🔌 `{proxy_ip}`"
+            fail_text = f"❌ `{email}` Failed: {err} (B#{my_batch_number} | {version.upper()})\n🔌 `{proxy_ip}`"
             if not is_web and chat_id:
                 bot1.edit_message_text(fail_text, chat_id=chat_id, message_id=status_msg.message_id, parse_mode='Markdown')
                 if err == 'CHECKPOINT':
@@ -514,7 +520,6 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
             else:
                 add_web_log(fail_text, "red")
 
-    # 🔥 AUTO MODE: split into chunks
     if auto_mode and total_count > auto_batch_size:
         chunks = [list(range(i, min(i + auto_batch_size, total_count)))
                   for i in range(0, total_count, auto_batch_size)]
@@ -524,7 +529,6 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
     for chunk_idx, chunk_indices in enumerate(chunks):
         if CANCEL_EVENT.is_set() or my_batch_id != CURRENT_BATCH_ID: break
 
-        # 🕐 Wait before chunks (except first)
         if chunk_idx > 0:
             wait_msg = f"⏳ **Auto Mode:** Waiting {auto_delay_minutes} min before chunk {chunk_idx+1}/{len(chunks)} ({len(chunk_indices)} accounts)..."
             if not is_web and chat_id:
@@ -540,7 +544,6 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
 
             if CANCEL_EVENT.is_set() or my_batch_id != CURRENT_BATCH_ID: break
 
-        # 🚀 Run chunk
         workers = min(len(chunk_indices), 20)
         with ThreadPoolExecutor(max_workers=workers) as executor:
             futures = [
@@ -646,9 +649,8 @@ HTML_TEMPLATE = """
 <body>
     <div class="header"><h1>🚀 Creator App</h1><button onclick="window.location.reload()">🔄</button></div>
     <div class="status-bar" id="status">Status: Idle</div>
-    
+
     <div class="content">
-        <!-- MAIN FORM -->
         <div id="mainForm">
             <div class="card" style="border-left: 4px solid #8b5cf6;">
                 <label>📥 Email Pool (Add Combos)</label>
@@ -690,7 +692,12 @@ HTML_TEMPLATE = """
                     <option value="sk">Slovak (SK)</option>
                 </select>
 
-                <!-- 🆕 AUTO MODE -->
+                <label>🌐 Registration Domain</label>
+                <select id="version">
+                    <option value="v1">V1 — limited.facebook.com (Recommended)</option>
+                    <option value="v2">V2 — facebook.com</option>
+                </select>
+
                 <label>⚡ Process Mode</label>
                 <select id="autoMode" onchange="toggleAuto()">
                     <option value="normal">🚀 Normal (all at once)</option>
@@ -702,12 +709,11 @@ HTML_TEMPLATE = """
                     <label>Delay between batches (minutes)</label>
                     <input type="number" id="autoDelay" value="5" min="1" max="120">
                 </div>
-                <!-- 🆕 END -->
 
                 <button class="btn" id="startBtn" onclick="startBatch()">▶ START</button>
                 <button class="btn stop" id="stopBtn" onclick="stopBatch()">🛑 STOP</button>
             </div>
-            
+
             <div class="card">
                 <label>📥 Download ALL</label>
                 <div class="btn-row">
@@ -732,7 +738,6 @@ HTML_TEMPLATE = """
             </div>
         </div>
 
-        <!-- OTP CONTAINER -->
         <div id="otp-container">
             <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -743,7 +748,6 @@ HTML_TEMPLATE = """
             </div>
         </div>
 
-        <!-- BATCH CONTAINER -->
         <div id="batch-container" class="hidden">
             <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
@@ -755,7 +759,6 @@ HTML_TEMPLATE = """
             </div>
         </div>
 
-        <!-- PROXY CONTAINER -->
         <div id="proxy-container" class="hidden">
             <div class="card">
                 <label>🔌 Add Proxies</label>
@@ -763,7 +766,7 @@ HTML_TEMPLATE = """
                 <button class="btn" onclick="addProxies()" style="background:#0ea5e9;">➕ Add Proxies</button>
                 <div id="proxyResult" style="margin-top:10px; font-size:14px; font-weight:bold; color:#4ade80;"></div>
             </div>
-            
+
             <div class="card">
                 <label>🌍 Proxy Country</label>
                 <select id="proxyCountrySelect">
@@ -797,16 +800,16 @@ HTML_TEMPLATE = """
     function togglePass() { document.getElementById('customPass').style.display = document.getElementById('passMode').value === 'custom' ? 'block' : 'none'; }
     function toggleName() { document.getElementById('customName').style.display = document.getElementById('nameMode').value === 'custom' ? 'block' : 'none'; }
     function toggleAuto() { document.getElementById('autoConfig').style.display = document.getElementById('autoMode').value === 'auto' ? 'block' : 'none'; }
-    
+
     function hideAll() {
         document.getElementById('mainForm').classList.add('hidden');
         document.getElementById('otp-container').classList.add('hidden');
         document.getElementById('batch-container').classList.add('hidden');
         document.getElementById('proxy-container').classList.add('hidden');
-        
+
         document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
     }
-    
+
     function showHome(e) { if(e) e.preventDefault(); hideAll(); document.getElementById('mainForm').classList.remove('hidden'); document.getElementById('nav-home').classList.add('active'); }
     function showOTP(e) { if(e) e.preventDefault(); hideAll(); document.getElementById('otp-container').classList.remove('hidden'); document.getElementById('nav-otp').classList.add('active'); fetchOTPs(); }
     function showBatches(e) { if(e) e.preventDefault(); hideAll(); document.getElementById('batch-container').classList.remove('hidden'); document.getElementById('nav-batch').classList.add('active'); loadBatches(); }
@@ -860,7 +863,7 @@ HTML_TEMPLATE = """
         const data = await res.json();
         document.getElementById('proxyCount').innerText = data.count;
         document.getElementById('proxyCountrySelect').value = data.country;
-        
+
         const list = document.getElementById('proxyList');
         if (data.proxies.length > 0) {
             list.innerHTML = data.proxies.map(p => `<div style="padding:4px; border-bottom:1px solid #334155;">${p}</div>`).join('');
@@ -871,7 +874,7 @@ HTML_TEMPLATE = """
         const raw = document.getElementById('proxyInput').value.trim();
         if (!raw) return alert("Paste proxies first!");
         const lines = raw.split('\\n').map(l => l.trim()).filter(l => l);
-        
+
         document.getElementById('proxyResult').innerText = "⏳ Adding...";
         const res = await fetch('/api/proxies/add', {
             method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -916,6 +919,7 @@ HTML_TEMPLATE = """
                 custom_name: document.getElementById('customName').value,
                 hotmail_name: document.getElementById('hotmailName').value,
                 lang: document.getElementById('lang').value,
+                version: document.getElementById('version').value,
                 auto_mode: document.getElementById('autoMode').value,
                 auto_batch_size: parseInt(document.getElementById('autoBatchSize').value) || 5,
                 auto_delay_minutes: parseInt(document.getElementById('autoDelay').value) || 5
@@ -923,7 +927,7 @@ HTML_TEMPLATE = """
         });
     }
     async function stopBatch() { if (!confirm("Stop process?")) return; await fetch('/api/stop', { method: 'POST' }); document.getElementById('stopBtn').style.display = 'none'; }
-    
+
     async function readHotmail() {
         const raw = document.getElementById('readerCombo').value.trim();
         if(!raw) return alert("Enter combos");
@@ -1014,45 +1018,45 @@ def api_pool_add():
     data = request.json
     combos = data.get('combos', [])
     added_serials = []
-    
+
     for c in combos:
         parts = c.split('|')
         if len(parts) < 4: continue
         email = parts[0].strip()
         if '@' not in email: continue
-        
+
         try:
             res = supabase.table("email_pool").insert({
-                "email": email, 
-                "password": parts[1].strip(), 
-                "refresh_token": parts[2].strip(), 
-                "client_id": parts[3].strip(), 
+                "email": email,
+                "password": parts[1].strip(),
+                "refresh_token": parts[2].strip(),
+                "client_id": parts[3].strip(),
                 "full_combo": c
             }).execute()
             if res.data:
                 added_serials.append(str(res.data[0]['id']))
         except Exception as e:
             print(f"Pool insert error: {e}")
-            
+
     if not added_serials:
         return jsonify({"status": "error", "msg": "No valid combos found (need email|pass|token|id)"})
-        
+
     return jsonify({"status": "success", "serials": added_serials})
 
 @app.route('/api/pool/delete', methods=['POST'])
 def api_pool_delete():
     if not session.get('logged_in'): return jsonify({"error": "Unauthorized"}), 401
     data = request.json
-    
+
     try:
         if data.get('delete_all'):
             res = supabase.table("email_pool").delete().eq("is_used", False).execute()
             return jsonify({"status": "success", "deleted_count": len(res.data)})
-        
+
         serials = data.get('serials', [])
         if not serials:
             return jsonify({"status": "error", "msg": "No serials provided"})
-            
+
         res = supabase.table("email_pool").delete().in_("id", serials).execute()
         return jsonify({"status": "success", "deleted_count": len(res.data)})
     except Exception as e:
@@ -1154,23 +1158,24 @@ def api_start():
         if not password: return jsonify({"error": "Password required"}), 400
     WEB_LOGS = []
     add_web_log(f"Starting {len(edl)} accounts...", "cyan")
-    
+
     lang = data.get('lang', 'us')
-    
-    # Auto mode params
+    version = data.get('version', 'v1')
+
     auto_mode = data.get('auto_mode', 'normal') == 'auto'
     auto_bs = int(data.get('auto_batch_size', 5))
     auto_dm = int(data.get('auto_delay_minutes', 5))
-    
+
     if auto_mode:
         add_web_log(f"⚡ AUTO MODE: {auto_bs} accounts per round, {auto_dm}min delay", "yellow")
-    
+    add_web_log(f"🌐 Domain: {version.upper()}", "cyan")
+
     threading.Thread(target=execute_batch, args=(
         None, edl, password, lang,
         data.get('custom_name', '') if data.get('name_mode') == 'custom' else '',
         data.get('hotmail_name', '').strip(),
         data['proxy_mode'] == 'yes', data.get('os_mode', 'ios'), True,
-        auto_mode, auto_bs, auto_dm
+        auto_mode, auto_bs, auto_dm, version
     )).start()
     return jsonify({"status": "started"})
 
@@ -1201,7 +1206,6 @@ def api_hotmail_reader():
         for f in futures: results.append(f.result())
     return jsonify({"status": "success", "results": results})
 
-# ─── DOWNLOADS ───────────────────────────────────────────
 @app.route('/download/success')
 def download_success():
     if not session.get('logged_in'): return redirect(url_for('login'))
@@ -1376,14 +1380,14 @@ def clear_proxies(message):
     if str(message.chat.id) != ADMIN_ID: return
     try:
         supabase.table("proxies").delete().neq("proxy_str", "___SOMETHING_IMPOSSIBLE___").execute()
-        bot1.send_message(message.chat.id, "✅ All proxies deleted.", reply_markup=get_main_menu_1(chat_id))
-    except Exception as e: 
-        bot1.send_message(message.chat.id, f"Err: {e}", reply_markup=get_main_menu_1(chat_id))
+        bot1.send_message(message.chat.id, "✅ All proxies deleted.", reply_markup=get_main_menu_1(message.chat.id))
+    except Exception as e:
+        bot1.send_message(message.chat.id, f"Err: {e}", reply_markup=get_main_menu_1(message.chat.id))
 
 @bot1.message_handler(func=lambda m: m.text == '🔙 Back to Menu')
 def back_to_menu(message):
     user_states[message.chat.id] = {}
-    bot1.send_message(message.chat.id, "Main Menu:", reply_markup=get_main_menu_1(chat_id))
+    bot1.send_message(message.chat.id, "Main Menu:", reply_markup=get_main_menu_1(message.chat.id))
 
 @bot1.message_handler(func=lambda m: m.text == '⚙️ Admin Panel')
 def admin_panel(message):
@@ -1426,7 +1430,7 @@ def retry_checkpoints_menu(message):
     try:
         res = supabase.table("failed_accounts").select("full_combo").eq("reason", "CHECKPOINT").limit(10).execute()
         if not res.data: return bot1.send_message(chat_id, "✅ No checkpoint accounts in database!")
-        
+
         mk = InlineKeyboardMarkup()
         for row in res.data:
             full_combo = row['full_combo']
@@ -1455,9 +1459,9 @@ def retry_os_cb(call):
     os_type = parts[3]
     if rid not in CHECKPOINT_RETRY_POOL:
         return bot1.answer_callback_query(call.id, "Expired.", show_alert=True)
-    
+
     CHECKPOINT_RETRY_POOL[rid]['os_type'] = os_type
-    
+
     mk = InlineKeyboardMarkup()
     langs = ['us', 'bd', 'de', 'fr', 'br', 'id', 'jp', 'th', 'in', 'il', 'cz', 'kr', 'sk']
     row = []
@@ -1465,7 +1469,7 @@ def retry_os_cb(call):
         row.append(InlineKeyboardButton(l.upper(), callback_data=f"retry_lang_{rid}_{l}"))
     for i in range(0, len(row), 3):
         mk.row(*row[i:i+3])
-        
+
     bot1.edit_message_text(f"🌍 **Select Language for Retry ({os_type.upper()}):**", call.message.chat.id, call.message.message_id, reply_markup=mk, parse_mode='Markdown')
 
 @bot1.callback_query_handler(func=lambda call: call.data.startswith('retry_lang_'))
@@ -1473,24 +1477,29 @@ def retry_lang_cb(call):
     parts = call.data.split('_')
     rid = parts[2]
     lang = parts[3]
-    
+
     if rid not in CHECKPOINT_RETRY_POOL:
         return bot1.answer_callback_query(call.id, "Expired.", show_alert=True)
-        
+
     item = CHECKPOINT_RETRY_POOL.pop(rid)
     chat_id = call.message.chat.id
-    
+
     cfg = LAST_BATCH_CONFIG.get(chat_id, {
-        'password': 'SOHAV17', 'custom_name': '', 'use_proxy': True, 'os_type': 'ios'
+        'password': 'SOHAV17', 'custom_name': '', 'use_proxy': True,
+        'os_type': 'ios', 'version': 'v1'
     })
-    
+
     os_type = item.get('os_type', cfg['os_type'])
-    
-    bot1.edit_message_text(f"🔄 Retrying `{item['email']}` with {os_type.upper()} | {lang.upper()}...", chat_id, call.message.message_id, parse_mode='Markdown')
+    version = cfg.get('version', 'v1')
+
+    bot1.edit_message_text(
+        f"🔄 Retrying `{item['email']}` with {os_type.upper()} | {lang.upper()} | {version.upper()}...",
+        chat_id, call.message.message_id, parse_mode='Markdown'
+    )
     threading.Thread(target=execute_batch, args=(
         chat_id, [{"email": item['email'], "full_combo": item['full_combo']}],
         cfg['password'], lang, cfg['custom_name'], "",
-        cfg['use_proxy'], os_type, False, False, 5, 5
+        cfg['use_proxy'], os_type, False, False, 5, 5, version
     )).start()
 
 def process_extracted_emails(chat_id, edl):
@@ -1508,15 +1517,15 @@ def process_extracted_emails(chat_id, edl):
 def handle_document(message):
     chat_id = message.chat.id
     if not is_authorized(chat_id): return
-    if chat_id not in user_states or user_states[chat_id].get('step') != 'emails': 
+    if chat_id not in user_states or user_states[chat_id].get('step') != 'emails':
         return bot1.reply_to(message, "⚠️ Please click '🚀 Create Account' first.")
-        
+
     file_info = bot1.get_file(message.document.file_id)
     downloaded_file = bot1.download_file(file_info.file_path)
-    
+
     file_name = message.document.file_name.lower()
     edl = []
-    
+
     try:
         if file_name.endswith('.xlsx'):
             wb = openpyxl.load_workbook(io.BytesIO(downloaded_file), read_only=True, data_only=True)
@@ -1524,14 +1533,14 @@ def handle_document(message):
             for row in ws.iter_rows(values_only=True):
                 row_data = [str(cell).strip() for cell in row if cell is not None]
                 if not row_data: continue
-                
+
                 if len(row_data) >= 4:
                     combo = "|".join(row_data[:4])
                 elif len(row_data) == 1:
                     combo = row_data[0]
                 else:
                     combo = "|".join(row_data)
-                    
+
                 if '@' in combo:
                     email = combo.split('|')[0].strip() if '|' in combo else combo.strip()
                     if '@' in email:
@@ -1546,7 +1555,7 @@ def handle_document(message):
                     edl.append({"email": e, "full_combo": combo})
         else:
             return bot1.reply_to(message, "❌ Unsupported file format. Send .xlsx, .txt, or .csv")
-            
+
         process_extracted_emails(chat_id, edl)
     except Exception as e:
         bot1.send_message(chat_id, f"❌ Error reading file: {e}")
@@ -1625,31 +1634,31 @@ def handle_inputs(message):
             else:
                 try: serial_set.add(int(t))
                 except: pass
-                
+
         if not serial_set:
             return bot1.send_message(chat_id, "❌ No valid serials found. Try again (ex: 1, 2, 3).")
-            
+
         try:
             serials_list = list(serial_set)
             res = supabase.table("email_pool").select("*").in_("id", serials_list).eq("is_used", False).execute()
-            
+
             if not res.data:
                 return bot1.send_message(chat_id, "❌ Serial(s) not found or already used in database.")
-                
+
             edl = []
             fetched_ids = []
             for row in res.data:
                 edl.append({"email": row['email'], "full_combo": row['full_combo']})
                 fetched_ids.append(row['id'])
-                
+
             supabase.table("email_pool").update({"is_used": True}).in_("id", fetched_ids).execute()
-            
+
             st['email_data_list'] = edl
             st['step'] = 'os_mode'
             m = ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
             m.add('iOS', 'Android'); m.add('🔙 Cancel')
             bot1.send_message(chat_id, f"✅ Found {len(edl)} emails from serials.\n📱 OS:", reply_markup=m)
-            
+
         except Exception as e:
             return bot1.send_message(chat_id, f"❌ DB Error: {e}")
 
@@ -1742,14 +1751,37 @@ def handle_inputs(message):
             del user_states[chat_id]
             return bot1.send_message(chat_id, "Cancelled.", reply_markup=get_main_menu_1(chat_id))
         st['lang'] = message.text.strip().lower()[:2]
-        # 🆕 Ask Auto mode
+        st['step'] = 'version'
+        m = ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
+        m.add('V1 (limited.facebook.com)', 'V2 (facebook.com)')
+        m.add('🔙 Cancel')
+        bot1.send_message(chat_id,
+            "🌐 **Registration Domain?**\n\n"
+            "• **V1** → `limited.facebook.com`\n"
+            "• **V2** → `facebook.com`",
+            reply_markup=m, parse_mode='Markdown')
+
+    elif st['step'] == 'version':
+        txt = message.text.lower()
+        if 'v1' in txt or 'limited' in txt:
+            st['version'] = 'v1'
+        elif 'v2' in txt or ('facebook' in txt and 'limited' not in txt):
+            st['version'] = 'v2'
+        elif 'cancel' in txt:
+            del user_states[chat_id]
+            return bot1.send_message(chat_id, "Cancelled.", reply_markup=get_main_menu_1(chat_id))
+        else:
+            return bot1.send_message(chat_id, "❌ From buttons.")
+
         st['step'] = 'auto_mode'
         m = ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
         m.add('⚡ Auto Mode (5/5min)', '🚀 Normal (all at once)')
         m.add('🔙 Cancel')
-        bot1.send_message(chat_id, "⚡ **Process Mode?**\n\nAuto = 5 accounts → 5 min wait → 5 accounts → ...", reply_markup=m, parse_mode='Markdown')
+        bot1.send_message(chat_id,
+            f"✅ Version: `{st['version'].upper()}`\n\n"
+            "⚡ **Process Mode?**\n\nAuto = 5 accounts → 5 min wait → ...",
+            reply_markup=m, parse_mode='Markdown')
 
-    # 🆕 Auto Mode step
     elif st['step'] == 'auto_mode':
         if 'Auto Mode' in message.text:
             st['auto_mode'] = True
@@ -1776,25 +1808,33 @@ def show_languages(chat_id):
 def start_batch_from_state(chat_id, st):
     global LAST_BATCH_CONFIG
     lang = st['lang']
+    version = st.get('version', 'v1')
     st['step'] = None
     auto_mode = st.get('auto_mode', False)
-    
+
     LAST_BATCH_CONFIG[chat_id] = {
         'password': st['password'],
         'lang': lang,
         'custom_name': st['custom_name'],
         'hotmail_name': "",
         'use_proxy': st['use_proxy'],
-        'os_type': st['os_type']
+        'os_type': st['os_type'],
+        'version': version,
     }
-    
+
     mode_str = "⚡ AUTO (5/5min)" if auto_mode else "🚀 NORMAL"
-    bot1.send_message(chat_id, f"⚙️ {len(st['email_data_list'])} accounts | Lang: {lang.upper()} | OS: {st['os_type'].upper()} | {mode_str}...", reply_markup=ReplyKeyboardRemove())
+    bot1.send_message(
+        chat_id,
+        f"⚙️ {len(st['email_data_list'])} accounts | Lang: {lang.upper()} | "
+        f"OS: {st['os_type'].upper()} | Domain: {version.upper()} | {mode_str}...",
+        reply_markup=ReplyKeyboardRemove()
+    )
     threading.Thread(target=execute_batch, args=(
         chat_id, st['email_data_list'], st['password'], lang,
         st['custom_name'], "",
         st['use_proxy'], st['os_type'], False,
-        auto_mode, AUTO_BATCH_SIZE, AUTO_DELAY_MINUTES
+        auto_mode, AUTO_BATCH_SIZE, AUTO_DELAY_MINUTES,
+        version
     )).start()
 
 # ══════════════════════════════════════════════════════════
@@ -1898,31 +1938,31 @@ def batch_menu_bot(message):
         fail = fetch_all_rows("failed_accounts", "batch_id, created_at")
         counts = {}
         dates = {}
-        
+
         for row in acc:
             b = row.get('batch_id')
             if b is None: continue
             counts.setdefault(b, {"s": 0, "f": 0})["s"] += 1
             if b not in dates and row.get('created_at'):
                 dates[b] = row['created_at'][:10]
-                
+
         for row in fail:
             b = row.get('batch_id')
             if b is None: continue
             counts.setdefault(b, {"s": 0, "f": 0})["f"] += 1
             if b not in dates and row.get('created_at'):
                 dates[b] = row['created_at'][:10]
-        
+
         mk = InlineKeyboardMarkup()
         mk.row(
             InlineKeyboardButton("📥 Today's Success", callback_data="td_s"),
             InlineKeyboardButton("📥 Today's Failed",  callback_data="td_f")
         )
-        
+
         if not counts:
             mk.add(InlineKeyboardButton("No batches yet.", callback_data="none"))
             return bot2.send_message(chat_id, "📦 **Batch Downloads:**", reply_markup=mk, parse_mode='Markdown')
-        
+
         today_str = datetime.datetime.now().strftime("%Y-%m-%d")
         has_today = False
         for bn in sorted(counts.keys(), reverse=True):
@@ -1932,10 +1972,10 @@ def batch_menu_bot(message):
                 label = f"Batch #{bn} — ✅{c['s']} ❌{c['f']}"
                 mk.add(InlineKeyboardButton(label, callback_data=f"bi_{bn}"))
                 has_today = True
-                
+
         if not has_today:
             mk.add(InlineKeyboardButton("No batches today.", callback_data="none"))
-            
+
         mk.add(InlineKeyboardButton("📅 Previous Days", callback_data="b_days"))
         bot2.send_message(chat_id, "📦 **Today's Batches:**", reply_markup=mk, parse_mode='Markdown')
     except Exception as e: bot2.send_message(chat_id, f"Err: {e}")
@@ -1973,18 +2013,18 @@ def batch_days_cb(call):
         dates = set()
         for row in acc:
             if row.get('created_at'): dates.add(row['created_at'][:10])
-            
+
         today_str = datetime.datetime.now().strftime("%Y-%m-%d")
         prev_dates = sorted([d for d in dates if d < today_str], reverse=True)[:14]
-        
+
         if not prev_dates:
             return bot2.answer_callback_query(call.id, "No previous days found.", show_alert=True)
-            
+
         mk = InlineKeyboardMarkup()
         for d in prev_dates:
             mk.add(InlineKeyboardButton(f"📅 {d}", callback_data=f"b_date_{d}"))
         mk.add(InlineKeyboardButton("🔙 Back", callback_data="b_today"))
-        
+
         bot2.edit_message_text("📅 **Select Previous Day:**", call.message.chat.id, call.message.message_id, reply_markup=mk)
     except Exception as e:
         bot2.answer_callback_query(call.id, f"Err: {e}", show_alert=True)
@@ -2001,27 +2041,27 @@ def batch_date_cb(call):
         acc = fetch_all_rows("accounts", "batch_id, created_at")
         fail = fetch_all_rows("failed_accounts", "batch_id, created_at")
         counts = {}
-        
+
         for row in acc:
             if row.get('created_at', '').startswith(d_str):
                 b = row.get('batch_id')
                 if b: counts.setdefault(b, {"s": 0, "f": 0})["s"] += 1
-                
+
         for row in fail:
             if row.get('created_at', '').startswith(d_str):
                 b = row.get('batch_id')
                 if b: counts.setdefault(b, {"s": 0, "f": 0})["f"] += 1
-                
+
         if not counts:
             return bot2.answer_callback_query(call.id, "No batches on this day.", show_alert=True)
-            
+
         mk = InlineKeyboardMarkup()
         for bn in sorted(counts.keys(), reverse=True):
             c = counts[bn]
             label = f"Batch #{bn} — ✅{c['s']} ❌{c['f']}"
             mk.add(InlineKeyboardButton(label, callback_data=f"bi_{bn}"))
         mk.add(InlineKeyboardButton("🔙 Back", callback_data="b_days"))
-        
+
         bot2.edit_message_text(f"📦 **Batches for {d_str}:**", call.message.chat.id, call.message.message_id, reply_markup=mk)
     except Exception as e:
         bot2.answer_callback_query(call.id, f"Err: {e}", show_alert=True)
