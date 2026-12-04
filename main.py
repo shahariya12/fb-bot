@@ -2094,4 +2094,76 @@ def batch_date_cb(call):
             mk.add(InlineKeyboardButton(label, callback_data=f"bi_{bn}"))
         mk.add(InlineKeyboardButton("🔙 Back", callback_data="b_days"))
         
-        bot2.edit_message_text(f"📦 **Batches for {d_str}:**",
+        bot2.edit_message_text(f"📦 **Batches for {d_str}:**", call.message.chat.id, call.message.message_id, reply_markup=mk)
+    except Exception as e:
+        bot2.answer_callback_query(call.id, f"Err: {e}", show_alert=True)
+
+@bot2.callback_query_handler(func=lambda c: c.data.startswith("bi_"))
+def batch_info_cb(call):
+    bn = int(call.data.split("_")[1])
+    mk = InlineKeyboardMarkup()
+    mk.add(InlineKeyboardButton("✅ Success CSV", callback_data=f"bs_{bn}"), InlineKeyboardButton("❌ Failed CSV", callback_data=f"bf_{bn}"))
+    mk.add(InlineKeyboardButton("🗑 Delete Batch", callback_data=f"bd_{bn}"))
+    mk.add(InlineKeyboardButton("🔙 Back", callback_data="b_today"))
+    label = f"Batch #{bn}"
+    bot2.edit_message_text(f"📦 **{label}** — choose download:", call.message.chat.id, call.message.message_id, reply_markup=mk, parse_mode='Markdown')
+
+@bot2.callback_query_handler(func=lambda c: c.data.startswith("bs_") or c.data.startswith("bf_"))
+def batch_dl_cb(call):
+    parts = call.data.split("_")
+    is_s = parts[0] == "bs"
+    bn = int(parts[1])
+    chat_id = call.message.chat.id
+    try:
+        rows = []
+        offset = 0
+        tbl = "accounts" if is_s else "failed_accounts"
+        cols = "uid, password, cookie, full_combo" if is_s else "full_combo, reason"
+        while True:
+            r = supabase.table(tbl).select(cols).eq("batch_id", bn).range(offset, offset + 999).execute()
+            if not r.data: break
+            rows.extend(r.data)
+            if len(r.data) < 1000: break
+            offset += 1000
+        if not rows: return bot2.answer_callback_query(call.id, "No data.", show_alert=True)
+
+        if is_s:
+            out = [[x.get('uid'), x.get('password'), x.get('cookie'), x.get('full_combo')] for x in rows]
+            hdr = ['UID', 'PASSWORD', 'COOKIE', 'FULL_MAIL']; fn = f"batch_{bn}_success.csv"; cap = f"Batch #{bn} — Success"
+        else:
+            out = [[x.get('full_combo'), x.get('reason')] for x in rows]
+            hdr = ['FULL_MAIL', 'REASON']; fn = f"batch_{bn}_failed.csv"; cap = f"Batch #{bn} — Failed"
+        mem = _write_csv(hdr, out)
+        bot2.send_document(chat_id, mem, visible_file_name=fn, caption=cap)
+        bot2.answer_callback_query(call.id, "Sent!")
+    except Exception as e:
+        bot2.answer_callback_query(call.id, f"Err: {e}", show_alert=True)
+
+@bot2.callback_query_handler(func=lambda c: c.data.startswith("bd_"))
+def batch_del_cb(call):
+    bn = int(call.data.split("_")[1])
+    try:
+        supabase.table("accounts").delete().eq("batch_id", bn).execute()
+        supabase.table("failed_accounts").delete().eq("batch_id", bn).execute()
+        bot2.answer_callback_query(call.id, f"Batch #{bn} Deleted Successfully!", show_alert=True)
+        bot2.delete_message(call.message.chat.id, call.message.message_id)
+    except Exception as e:
+        bot2.answer_callback_query(call.id, f"Err: {e}", show_alert=True)
+
+@bot2.callback_query_handler(func=lambda c: c.data == "bb")
+def batch_back_cb(call):
+    call.message.text = '📦 Batch Downloads'
+    batch_menu_bot(call.message)
+
+# ══════════════════════════════════════════════════════════
+# START
+# ══════════════════════════════════════════════════════════
+if __name__ == '__main__':
+    t1 = threading.Thread(target=lambda: app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 8080))))
+    t1.daemon = True
+    t1.start()
+    t2 = threading.Thread(target=bot2.infinity_polling)
+    t2.daemon = True
+    t2.start()
+    print("Running...")
+    bot1.infinity_polling()
