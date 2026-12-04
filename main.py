@@ -282,7 +282,7 @@ CZECH_FIRST_NAMES = ["Jakub", "Jan", "Tomáš", "Lukáš", "Matěj", "David", "F
 CZECH_LAST_NAMES = ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horák", "Němec", "Marek", "Pokorný", "Pospíšil", "Hájek", "Jelínek", "Král", "Růžička", "Beneš", "Fiala", "Sedláček"]
 
 # ══════════════════════════════════════════════════════════
-# 🇰🇷 KOREAN NAMES — UPDATED: 100 First + 100 Last
+# 🇰🇷 KOREAN NAMES — 100 First + 100 Last
 # ══════════════════════════════════════════════════════════
 KOREAN_FIRST_NAMES = [
     # ─── Male (50) ───
@@ -444,9 +444,36 @@ def resend_otp(session, uid, proxy):
     except: return False
 
 # ══════════════════════════════════════════════════════════
-# BATCH EXECUTION (WITH AUTO MODE)
+# EMAIL NAME EXTRACTOR
 # ══════════════════════════════════════════════════════════
-def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail_name, use_proxy, os_type, is_web=False, auto_mode=False, auto_batch_size=5, auto_delay_minutes=5):
+def extract_name_from_email(email):
+    local_part = email.split('@')[0]
+    
+    # CamelCase match (e.g. BethQuinnM35479G -> Beth, Quinn)
+    matches = re.findall(r'[A-Z][a-z]+', local_part)
+    if len(matches) >= 2:
+        return matches[0], matches[1]
+    elif len(matches) == 1:
+        return matches[0], "User"
+    
+    # Split by delimiters
+    if '.' in local_part:
+        parts = local_part.split('.')
+        if len(parts) >= 2: return parts[0].capitalize(), parts[1].capitalize()
+    if '_' in local_part:
+        parts = local_part.split('_')
+        if len(parts) >= 2: return parts[0].capitalize(), parts[1].capitalize()
+    
+    # Fallback alphabetical split
+    alpha_part = re.sub(r'[^a-zA-Z]', '', local_part)
+    if len(alpha_part) > 6:
+        return alpha_part[:len(alpha_part)//2].capitalize(), alpha_part[len(alpha_part)//2:].capitalize()
+    return alpha_part.capitalize() if alpha_part else "User", "Name"
+
+# ══════════════════════════════════════════════════════════
+# BATCH EXECUTION (WITH AUTO MODE & EMAIL NAME)
+# ══════════════════════════════════════════════════════════
+def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail_name, use_proxy, os_type, is_web=False, auto_mode=False, auto_batch_size=5, auto_delay_minutes=5, name_mode="auto"):
     global IS_RUNNING, WEB_STATE, CURRENT_BATCH_ID, CURRENT_BATCH_NUMBER
 
     CURRENT_BATCH_ID += 1
@@ -484,7 +511,10 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
 
         is_hotmail = any(d in email.lower() for d in ["@hotmail.", "@outlook.", "@live.", "@msn."])
         c_fname, c_lname = None, None
-        if is_hotmail and hotmail_name:
+        
+        if name_mode == 'email':
+            c_fname, c_lname = extract_name_from_email(email)
+        elif is_hotmail and hotmail_name:
             p = hotmail_name.split(' ', 1); c_fname = p[0]; c_lname = p[1] if len(p) > 1 else "User"
         elif not is_hotmail and custom_name:
             p = custom_name.split(' ', 1); c_fname = p[0]; c_lname = p[1] if len(p) > 1 else "User"
@@ -552,7 +582,6 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
     for chunk_idx, chunk_indices in enumerate(chunks):
         if CANCEL_EVENT.is_set() or my_batch_id != CURRENT_BATCH_ID: break
 
-        # 🕐 Wait before chunks (except first)
         if chunk_idx > 0:
             wait_msg = f"⏳ **Auto Mode:** Waiting {auto_delay_minutes} min before chunk {chunk_idx+1}/{len(chunks)} ({len(chunk_indices)} accounts)..."
             if not is_web and chat_id:
@@ -565,10 +594,8 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
             while remaining > 0:
                 if CANCEL_EVENT.wait(timeout=1): break
                 remaining -= 1
-
             if CANCEL_EVENT.is_set() or my_batch_id != CURRENT_BATCH_ID: break
 
-        # 🚀 Run chunk
         workers = min(len(chunk_indices), 20)
         with ThreadPoolExecutor(max_workers=workers) as executor:
             futures = [
@@ -699,7 +726,11 @@ HTML_TEMPLATE = """
                 <label>Proxy Mode</label>
                 <select id="proxyMode"><option value="no">No Proxy</option><option value="yes">Use Proxy</option></select>
                 <label>Name Mode (.com)</label>
-                <select id="nameMode" onchange="toggleName()"><option value="auto">Auto Name</option><option value="custom">Custom Name</option></select>
+                <select id="nameMode" onchange="toggleName()">
+                    <option value="auto">Auto Name</option>
+                    <option value="custom">Custom Name</option>
+                    <option value="email">Email Name (Auto Detect)</option>
+                </select>
                 <input type="text" id="customName" placeholder="Firstname Lastname" style="display:none;">
                 <label>Hotmail Reader Name</label>
                 <input type="text" id="hotmailName" placeholder="Firstname Lastname (optional)">
@@ -1190,15 +1221,18 @@ def api_start():
     auto_bs = int(data.get('auto_batch_size', 5))
     auto_dm = int(data.get('auto_delay_minutes', 5))
     
+    name_mode = data.get('name_mode', 'auto')
+    custom_name = data.get('custom_name', '') if name_mode == 'custom' else ''
+    
     if auto_mode:
         add_web_log(f"⚡ AUTO MODE: {auto_bs} accounts per round, {auto_dm}min delay", "yellow")
     
     threading.Thread(target=execute_batch, args=(
         None, edl, password, lang,
-        data.get('custom_name', '') if data.get('name_mode') == 'custom' else '',
+        custom_name,
         data.get('hotmail_name', '').strip(),
         data['proxy_mode'] == 'yes', data.get('os_mode', 'ios'), True,
-        auto_mode, auto_bs, auto_dm
+        auto_mode, auto_bs, auto_dm, name_mode
     )).start()
     return jsonify({"status": "started"})
 
@@ -1518,7 +1552,7 @@ def retry_lang_cb(call):
     threading.Thread(target=execute_batch, args=(
         chat_id, [{"email": item['email'], "full_combo": item['full_combo']}],
         cfg['password'], lang, cfg['custom_name'], "",
-        cfg['use_proxy'], os_type, False, False, 5, 5
+        cfg['use_proxy'], os_type, False, False, 5, 5, 'auto'
     )).start()
 
 def process_extracted_emails(chat_id, edl):
@@ -1745,17 +1779,26 @@ def handle_inputs(message):
         if go:
             st['step'] = 'name_mode_com'
             m = ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
-            m.add('Auto Name', 'Custom Name'); m.add('🔙 Cancel')
+            m.add('Auto Name', 'Custom Name')
+            m.add('Email Name') # NEW BUTTON
+            m.add('🔙 Cancel')
             bot1.send_message(chat_id, "👤 Name Mode (.com):", reply_markup=m)
 
     elif st['step'] == 'name_mode_com':
         if message.text == 'Custom Name':
             st['step'] = 'custom_name_com'
+            st['name_mode'] = 'custom'
             bot1.send_message(chat_id, "✍️ .com Name: First Last", reply_markup=ReplyKeyboardRemove())
+        elif message.text == 'Email Name':
+            st['name_mode'] = 'email'
+            st['custom_name'] = ''
+            st['step'] = 'language'
+            show_languages(chat_id)
         elif 'Cancel' in message.text:
             del user_states[chat_id]
             return bot1.send_message(chat_id, "Cancelled.", reply_markup=get_main_menu_1(chat_id))
-        else:
+        else: # Auto Name
+            st['name_mode'] = 'auto'
             st['custom_name'] = ''
             st['step'] = 'language'
             show_languages(chat_id)
@@ -1806,6 +1849,7 @@ def start_batch_from_state(chat_id, st):
     lang = st['lang']
     st['step'] = None
     auto_mode = st.get('auto_mode', False)
+    name_mode = st.get('name_mode', 'auto')
     
     LAST_BATCH_CONFIG[chat_id] = {
         'password': st['password'],
@@ -1822,7 +1866,7 @@ def start_batch_from_state(chat_id, st):
         chat_id, st['email_data_list'], st['password'], lang,
         st['custom_name'], "",
         st['use_proxy'], st['os_type'], False,
-        auto_mode, AUTO_BATCH_SIZE, AUTO_DELAY_MINUTES
+        auto_mode, AUTO_BATCH_SIZE, AUTO_DELAY_MINUTES, name_mode
     )).start()
 
 # ══════════════════════════════════════════════════════════
@@ -2050,76 +2094,4 @@ def batch_date_cb(call):
             mk.add(InlineKeyboardButton(label, callback_data=f"bi_{bn}"))
         mk.add(InlineKeyboardButton("🔙 Back", callback_data="b_days"))
         
-        bot2.edit_message_text(f"📦 **Batches for {d_str}:**", call.message.chat.id, call.message.message_id, reply_markup=mk)
-    except Exception as e:
-        bot2.answer_callback_query(call.id, f"Err: {e}", show_alert=True)
-
-@bot2.callback_query_handler(func=lambda c: c.data.startswith("bi_"))
-def batch_info_cb(call):
-    bn = int(call.data.split("_")[1])
-    mk = InlineKeyboardMarkup()
-    mk.add(InlineKeyboardButton("✅ Success CSV", callback_data=f"bs_{bn}"), InlineKeyboardButton("❌ Failed CSV", callback_data=f"bf_{bn}"))
-    mk.add(InlineKeyboardButton("🗑 Delete Batch", callback_data=f"bd_{bn}"))
-    mk.add(InlineKeyboardButton("🔙 Back", callback_data="b_today"))
-    label = f"Batch #{bn}"
-    bot2.edit_message_text(f"📦 **{label}** — choose download:", call.message.chat.id, call.message.message_id, reply_markup=mk, parse_mode='Markdown')
-
-@bot2.callback_query_handler(func=lambda c: c.data.startswith("bs_") or c.data.startswith("bf_"))
-def batch_dl_cb(call):
-    parts = call.data.split("_")
-    is_s = parts[0] == "bs"
-    bn = int(parts[1])
-    chat_id = call.message.chat.id
-    try:
-        rows = []
-        offset = 0
-        tbl = "accounts" if is_s else "failed_accounts"
-        cols = "uid, password, cookie, full_combo" if is_s else "full_combo, reason"
-        while True:
-            r = supabase.table(tbl).select(cols).eq("batch_id", bn).range(offset, offset + 999).execute()
-            if not r.data: break
-            rows.extend(r.data)
-            if len(r.data) < 1000: break
-            offset += 1000
-        if not rows: return bot2.answer_callback_query(call.id, "No data.", show_alert=True)
-
-        if is_s:
-            out = [[x.get('uid'), x.get('password'), x.get('cookie'), x.get('full_combo')] for x in rows]
-            hdr = ['UID', 'PASSWORD', 'COOKIE', 'FULL_MAIL']; fn = f"batch_{bn}_success.csv"; cap = f"Batch #{bn} — Success"
-        else:
-            out = [[x.get('full_combo'), x.get('reason')] for x in rows]
-            hdr = ['FULL_MAIL', 'REASON']; fn = f"batch_{bn}_failed.csv"; cap = f"Batch #{bn} — Failed"
-        mem = _write_csv(hdr, out)
-        bot2.send_document(chat_id, mem, visible_file_name=fn, caption=cap)
-        bot2.answer_callback_query(call.id, "Sent!")
-    except Exception as e:
-        bot2.answer_callback_query(call.id, f"Err: {e}", show_alert=True)
-
-@bot2.callback_query_handler(func=lambda c: c.data.startswith("bd_"))
-def batch_del_cb(call):
-    bn = int(call.data.split("_")[1])
-    try:
-        supabase.table("accounts").delete().eq("batch_id", bn).execute()
-        supabase.table("failed_accounts").delete().eq("batch_id", bn).execute()
-        bot2.answer_callback_query(call.id, f"Batch #{bn} Deleted Successfully!", show_alert=True)
-        bot2.delete_message(call.message.chat.id, call.message.message_id)
-    except Exception as e:
-        bot2.answer_callback_query(call.id, f"Err: {e}", show_alert=True)
-
-@bot2.callback_query_handler(func=lambda c: c.data == "bb")
-def batch_back_cb(call):
-    call.message.text = '📦 Batch Downloads'
-    batch_menu_bot(call.message)
-
-# ══════════════════════════════════════════════════════════
-# START
-# ══════════════════════════════════════════════════════════
-if __name__ == '__main__':
-    t1 = threading.Thread(target=lambda: app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 8080))))
-    t1.daemon = True
-    t1.start()
-    t2 = threading.Thread(target=bot2.infinity_polling)
-    t2.daemon = True
-    t2.start()
-    print("Running...")
-    bot1.infinity_polling()
+        bot2.edit_message_text(f"📦 **Batches for {d_str}:**",
