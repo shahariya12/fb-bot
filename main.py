@@ -148,16 +148,28 @@ def fetch_today_rows(table, columns):
     return out
 
 # ══════════════════════════════════════════════════════════
-# USER AGENTS
+# USER AGENTS & FINGERPRINT SETTINGS
 # ══════════════════════════════════════════════════════════
 ANDROID_USER_AGENTS = [
-    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36",
     "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.6422.147 Mobile Safari/537.36",
-    "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.113 Mobile Safari/537.36"
+    "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.113 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 11; Redmi Note 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 14; 23127PN0CC) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 13; SM-A536B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Mobile Safari/537.36"
 ]
 IOS_USER_AGENTS = [
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4.1 Mobile/15E148 Safari/604.1",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1",
     "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1",
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1"
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 15_7_9 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6.7 Mobile/15E148 Safari/604.1"
+]
+
+SCREEN_PROFILES = [
+    (390, 844, 3.0), (393, 852, 3.0), (428, 926, 3.0), (430, 932, 3.0), (375, 812, 3.0),
+    (414, 896, 2.0), (360, 800, 3.0), (412, 915, 2.625), (360, 780, 3.0), (384, 854, 2.8125),
+    (412, 892, 2.625), (360, 740, 3.0)
 ]
 
 # ══════════════════════════════════════════════════════════
@@ -281,58 +293,71 @@ ISRAELI_LAST_NAMES = ["כהן", "לוי", "מזרחי", "ביטון", "פרץ", 
 CZECH_FIRST_NAMES = ["Jakub", "Jan", "Tomáš", "Lukáš", "Matěj", "David", "Filip", "Vojtěch", "Ondřej", "Adam", "Tereza", "Eliška", "Anna", "Adéla", "Karolína", "Kristýna", "Natálie", "Kateřina", "Veronika", "Barbora"]
 CZECH_LAST_NAMES = ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horák", "Němec", "Marek", "Pokorný", "Pospíšil", "Hájek", "Jelínek", "Král", "Růžička", "Beneš", "Fiala", "Sedláček"]
 
-# ══════════════════════════════════════════════════════════
-# 🇰🇷 KOREAN NAMES — 100 First + 100 Last
-# ══════════════════════════════════════════════════════════
 KOREAN_FIRST_NAMES = [
-    # ─── Male (50) ───
-    "민준", "서준", "도윤", "예준", "시우", "주원", "하준", "지호", "지후", "준서",
-    "준우", "현우", "도현", "지훈", "우진", "건우", "민재", "서진", "유준", "은우",
-    "이준", "시윤", "정우", "승우", "승현", "지환", "준혁", "지안", "수호", "연우",
-    "재윤", "태윤", "시원", "태민", "민성", "재원", "민규", "진우", "재민", "윤호",
-    "승민", "지우", "도연", "태양", "시후", "은호", "다온", "로운", "하율", "건율",
-    # ─── Female (50) ───
-    "서연", "서윤", "민서", "하은", "하윤", "지유", "윤서", "채원", "수아", "지아",
-    "지윤", "예은", "유진", "시은", "예린", "서아", "하린", "수빈", "예원", "지민",
-    "나윤", "나은", "예진", "소율", "다은", "수민", "시아", "유나", "소은", "서영",
-    "민지", "예나", "혜원", "다인", "채영", "지현", "지영", "유빈", "규리", "나연",
-    "예서", "다연", "은서", "서현", "하영", "지수", "소연", "수지", "민아", "혜진",
+    "민준", "서준", "도윤", "예준", "시우", "주원", "하준", "지호", "지후", "준서", "준우", "현우", "도현", "지훈", "우진", "건우", "민재", "서진", "유준", "은우",
+    "이준", "시윤", "정우", "승우", "승현", "지환", "준혁", "지안", "수호", "연우", "재윤", "태윤", "시원", "태민", "민성", "재원", "민규", "진우", "재민", "윤호",
+    "승민", "지우", "도연", "태양", "시후", "은호", "다온", "로운", "하율", "건율", "서연", "서윤", "민서", "하은", "하윤", "지유", "윤서", "채원", "수아", "지아",
+    "지윤", "예은", "유진", "시은", "예린", "서아", "하린", "수빈", "예원", "지민", "나윤", "나은", "예진", "소율", "다은", "수민", "시아", "유나", "소은", "서영",
+    "민지", "예나", "혜원", "다인", "채영", "지현", "지영", "유빈", "규리", "나연", "예서", "다연", "은서", "서현", "하영", "지수", "소연", "수지", "민아", "혜진",
 ]
-
 KOREAN_LAST_NAMES = [
-    "김", "이", "박", "최", "정", "강", "조", "윤", "장", "임",
-    "한", "오", "서", "신", "권", "황", "안", "송", "전", "홍",
-    "유", "고", "문", "양", "손", "배", "백", "허", "남", "심",
-    "노", "하", "곽", "성", "차", "주", "우", "구", "민", "류",
-    "나", "진", "지", "엄", "채", "원", "천", "방", "공", "현",
-    "함", "변", "염", "여", "추", "도", "석", "선", "설", "마",
-    "길", "연", "위", "표", "명", "기", "반", "왕", "금", "옥",
-    "육", "인", "맹", "제", "모", "탁", "국", "어", "은", "편",
-    "용", "예", "경", "봉", "사", "부", "황보", "제갈", "선우", "독고",
-    "동방", "남궁", "서문", "사공", "소봉", "강전", "장곡", "어금", "망절", "순",
+    "김", "이", "박", "최", "정", "강", "조", "윤", "장", "임", "한", "오", "서", "신", "권", "황", "안", "송", "전", "홍",
+    "유", "고", "문", "양", "손", "배", "백", "허", "남", "심", "노", "하", "곽", "성", "차", "주", "우", "구", "민", "류",
+    "나", "진", "지", "엄", "채", "원", "천", "방", "공", "현", "함", "변", "염", "여", "추", "도", "석", "선", "설", "마",
+    "길", "연", "위", "표", "명", "기", "반", "왕", "금", "옥", "육", "인", "맹", "제", "모", "탁", "국", "어", "은", "편",
+    "용", "예", "경", "봉", "사", "부", "황보", "제갈", "선우", "독고", "동방", "남궁", "서문", "사공", "소봉", "강전", "장곡", "어금", "망절", "순",
 ]
 
 SLOVAK_FIRST_NAMES = ["Jakub", "Samuel", "Tomáš", "Adam", "Oliver", "Michal", "Lukáš", "Filip", "Matej", "Martin", "Sofia", "Nela", "Nina", "Ema", "Natália", "Eliška", "Viktor", "Richard", "Dominik", "Karolína"]
 SLOVAK_LAST_NAMES = ["Horváth", "Kováč", "Varga", "Tóth", "Nagy", "Molnár", "Baláž", "Szabó", "Kováčik", "Lukáč", "Kráľ", "Urban", "Kolár", "Šimko", "Polák", "Németh", "Sedlák", "Bárta", "Hudák", "Gajdoš"]
 
-SCREEN_PROFILES = [(390, 844, 3.0), (393, 852, 3.0), (428, 926, 3.0), (430, 932, 3.0), (375, 812, 3.0)]
-
+# ══════════════════════════════════════════════════════════
+# ADVANCED FINGERPRINT GENERATOR
+# ══════════════════════════════════════════════════════════
 def build_fingerprint(os_type="ios", lang_code="us"):
     if os_type == "android":
-        ua = random.choice(ANDROID_USER_AGENTS); imp = "chrome120"
+        ua = random.choice(ANDROID_USER_AGENTS)
+        imp = "chrome120"
+        platform = '"Android"'
+        mobile = "?1"
+        # Randomize Chrome major version to match UA
+        chrome_ver = ua.split('Chrome/')[1].split('.')[0] if 'Chrome/' in ua else "120"
+        sec_ch_ua = f'"Not_A Brand";v="8", "Chromium";v="{chrome_ver}", "Google Chrome";v="{chrome_ver}"'
     else:
-        ua = random.choice(IOS_USER_AGENTS); imp = "safari15_5"
-    sw, sh, _ = random.choice(SCREEN_PROFILES)
+        ua = random.choice(IOS_USER_AGENTS)
+        imp = "safari15_5"
+        platform = '"iOS"'
+        mobile = "?1"
+        sec_ch_ua = "" # Safari doesn't use sec-ch-ua
+
+    sw, sh, pr = random.choice(SCREEN_PROFILES)
     lang_header = LANG_MAP.get(lang_code, LANG_MAP['us'])[0]
     
+    headers = {
+        "User-Agent": ua,
+        "Accept-Language": lang_header,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-user": "?1",
+        "sec-fetch-dest": "document",
+        "upgrade-insecure-requests": "1"
+    }
+    
+    if os_type == "android":
+        headers.update({
+            "sec-ch-ua": sec_ch_ua,
+            "sec-ch-ua-mobile": mobile,
+            "sec-ch-ua-platform": platform,
+            "sec-ch-ua-platform-version": f'"{random.randint(10, 14)}.0.0"',
+            "sec-ch-ua-model": f'"{random.choice(["SM-S918B", "Pixel 7", "SM-G991B", "Redmi Note 10", "23127PN0CC", "SM-A536B"])}"'
+        })
+
     return {
         "impersonate": imp,
-        "pringer": hashlib.sha256(f"{ua}-{sw}x{sh}-{uuid.uuid4()}".encode()).hexdigest()[:32],
-        "headers": {
-            "User-Agent": ua, "Accept-Language": lang_header,
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "sec-fetch-site": "same-origin", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document",
-        }
+        "headers": headers,
+        "screen": f"{sw}x{sh}",
+        "pixel_ratio": str(pr)
     }
 
 def build_cookie_header(cookies):
@@ -356,6 +381,14 @@ def warmup_session(session, fp, proxy):
         except:
             if CANCEL_EVENT.wait(timeout=1): return {}, ""
     return collected, last_lsd
+
+# ══════════════════════════════════════════════════════════
+# DYNAMIC JAZOEST GENERATOR (FIX FOR CHECKPOINT)
+# ══════════════════════════════════════════════════════════
+def generate_jazoest(lsd):
+    # Facebook's JS calculates jazoest as '2' + sum of ASCII codes of the lsd token
+    total = sum(ord(c) for c in lsd)
+    return f"2{total}"
 
 def fb_create_account(email, password, lang_code, custom_fname, custom_lname, proxy_dict, os_type):
     if CANCEL_EVENT.is_set(): return (None, 'CANCELLED')
@@ -387,22 +420,32 @@ def fb_create_account(email, password, lang_code, custom_fname, custom_lname, pr
         elif lang_code == 'sk': firstname, lastname = random.choice(SLOVAK_FIRST_NAMES), random.choice(SLOVAK_LAST_NAMES)
         else: firstname, lastname = random.choice(DEFAULT_FIRST_NAMES), random.choice(DEFAULT_LAST_NAMES)
 
+        # 🚀 FIXED: Dynamic jazoest calculation
+        dynamic_jazoest = generate_jazoest(lsd)
+
         data = {
             'ccp': '2', 'reg_instance': str(uuid.uuid4()).replace('-', '')[:24],
             'submission_request': 'true', 'reg_impression_id': str(uuid.uuid4()),
             'field_names[0]': 'firstname', 'firstname': firstname, 'lastname': lastname,
             'field_names[1]': 'birthday_wrapper',
-            'birthday_day': str(random.randint(1, 28)), 'birthday_month': str(random.randint(1, 12)), 'birthday_year': str(random.randint(1995, 2005)),
+            'birthday_day': str(random.randint(1, 28)), 
+            'birthday_month': str(random.randint(1, 12)), 
+            'birthday_year': str(random.randint(1995, 2005)),
             'field_names[2]': 'reg_email__', 'reg_email__': email,
             'field_names[3]': 'sex', 'sex': str(random.choice(['1', '2'])),
             'field_names[4]': 'reg_passwd__', 'reg_passwd__': password,
-            'submit': 'Sign up', 'lsd': lsd, 'jazoest': '24979', '__req': '7', '__fmt': '1',
+            'submit': 'Sign up', 'lsd': lsd, 'jazoest': dynamic_jazoest, 
+            '__req': '7', '__fmt': '1',
         }
         headers = dict(reg_fp["headers"])
         headers.update({
-            'Content-Type': 'application/x-www-form-urlencoded', 'x-response-format': 'JSONStream',
-            'x-asbd-id': '359341', 'x-requested-with': 'XMLHttpRequest', 'origin': FB_REG_BASE,
-            'referer': f"{FB_REG_BASE}/reg/?cid=103", 'x-fb-lsd': lsd,
+            'Content-Type': 'application/x-www-form-urlencoded', 
+            'x-response-format': 'JSONStream',
+            'x-asbd-id': '359341', 
+            'x-requested-with': 'XMLHttpRequest', 
+            'origin': FB_REG_BASE,
+            'referer': f"{FB_REG_BASE}/reg/?cid=103", 
+            'x-fb-lsd': lsd,
             "Cookie": build_cookie_header(cookies_warm)
         })
         
@@ -449,14 +492,12 @@ def resend_otp(session, uid, proxy):
 def extract_name_from_email(email):
     local_part = email.split('@')[0]
     
-    # CamelCase match (e.g. BethQuinnM35479G -> Beth, Quinn)
     matches = re.findall(r'[A-Z][a-z]+', local_part)
     if len(matches) >= 2:
         return matches[0], matches[1]
     elif len(matches) == 1:
         return matches[0], "User"
     
-    # Split by delimiters
     if '.' in local_part:
         parts = local_part.split('.')
         if len(parts) >= 2: return parts[0].capitalize(), parts[1].capitalize()
@@ -464,14 +505,13 @@ def extract_name_from_email(email):
         parts = local_part.split('_')
         if len(parts) >= 2: return parts[0].capitalize(), parts[1].capitalize()
     
-    # Fallback alphabetical split
     alpha_part = re.sub(r'[^a-zA-Z]', '', local_part)
     if len(alpha_part) > 6:
         return alpha_part[:len(alpha_part)//2].capitalize(), alpha_part[len(alpha_part)//2:].capitalize()
     return alpha_part.capitalize() if alpha_part else "User", "Name"
 
 # ══════════════════════════════════════════════════════════
-# BATCH EXECUTION (WITH AUTO MODE & EMAIL NAME)
+# BATCH EXECUTION
 # ══════════════════════════════════════════════════════════
 def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail_name, use_proxy, os_type, is_web=False, auto_mode=False, auto_batch_size=5, auto_delay_minutes=5, name_mode="auto"):
     global IS_RUNNING, WEB_STATE, CURRENT_BATCH_ID, CURRENT_BATCH_NUMBER
@@ -572,10 +612,8 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
             else:
                 add_web_log(fail_text, "red")
 
-    # 🔥 AUTO MODE: split into chunks
     if auto_mode and total_count > auto_batch_size:
-        chunks = [list(range(i, min(i + auto_batch_size, total_count)))
-                  for i in range(0, total_count, auto_batch_size)]
+        chunks = [list(range(i, min(i + auto_batch_size, total_count))) for i in range(0, total_count, auto_batch_size)]
     else:
         chunks = [list(range(total_count))]
 
@@ -598,10 +636,7 @@ def execute_batch(chat_id, email_data_list, password, lang, custom_name, hotmail
 
         workers = min(len(chunk_indices), 20)
         with ThreadPoolExecutor(max_workers=workers) as executor:
-            futures = [
-                executor.submit(process_one, email_data_list[item_idx], item_idx + 1, total_count)
-                for item_idx in chunk_indices
-            ]
+            futures = [executor.submit(process_one, email_data_list[item_idx], item_idx + 1, total_count) for item_idx in chunk_indices]
             for future in futures: future.result()
 
     if my_batch_id != CURRENT_BATCH_ID: return
