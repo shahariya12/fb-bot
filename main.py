@@ -16,6 +16,7 @@ import datetime
 import requests
 import io
 import openpyxl
+import secrets
 from concurrent.futures import ThreadPoolExecutor
 from flask import Flask, request, jsonify, send_file, render_template_string, session, redirect, url_for
 from flask_cors import CORS
@@ -28,20 +29,21 @@ except ImportError:
     exit()
 
 # ══════════════════════════════════════════════════════════
-# CONFIG
+# CONFIG  (⚠️ rotate these — they've been in chat history)
 # ══════════════════════════════════════════════════════════
-BOT_TOKEN_1 = "9050767452:AAHto41auReAVjqJnzOeGKjbEW2Zue67oWQ"
-BOT_TOKEN_2 = "9141516064:AAEB9HzrjlTY0WVu3DLSw87ncOVfWRBKejg"
-ADMIN_ID = "6408202140"
-WEB_PASSWORD = "SOHAV_ADMIN"
+BOT_TOKEN_1 = os.environ.get("BOT_TOKEN_1", "9050767452:AAHto41auReAVjqJnzOeGKjbEW2Zue67oWQ")
+BOT_TOKEN_2 = os.environ.get("BOT_TOKEN_2", "9141516064:AAEB9HzrjlTY0WVu3DLSw87ncOVfWRBKejg")
+ADMIN_ID = os.environ.get("ADMIN_ID", "6408202140")
+WEB_PASSWORD = os.environ.get("WEB_PASSWORD", "SOHAV_ADMIN")
 
-SUPABASE_URL = "https://plojfqqvqnddxibaxrqr.supabase.co"
-SUPABASE_KEY = "sb_publishable_TkViojZqhR4ViRLfwEZpqg_TgKTE3Ps"
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://plojfqqvqnddxibaxrqr.supabase.co")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "sb_publishable_TkViojZqhR4ViRLfwEZpqg_TgKTE3Ps")
 
 try:
     supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 except Exception as e:
     print(f"Supabase Connection Error: {e}")
+    supabase = None
 
 bot1 = telebot.TeleBot(BOT_TOKEN_1)
 bot2 = telebot.TeleBot(BOT_TOKEN_2)
@@ -50,7 +52,7 @@ bot2 = telebot.TeleBot(BOT_TOKEN_2)
 # GLOBALS (MULTI-TENANT & MULTI-THREADED)
 # ══════════════════════════════════════════════════════════
 IS_RUNNING = {}
-CANCEL_EVENTS = {}  # NEW: Per-user cancel event
+CANCEL_EVENTS = {}
 CURRENT_BATCH_ID = {}
 CURRENT_BATCH_NUMBER = {}
 WEB_LOGS = {}
@@ -178,7 +180,7 @@ SCREEN_PROFILES = [
 # ══════════════════════════════════════════════════════════
 app = Flask('')
 CORS(app)
-app.secret_key = "SOHAV_SECRET_KEY_123"
+app.secret_key = os.environ.get("FLASK_SECRET", secrets.token_hex(32))
 
 FB_REG_BASE = "https://limited.facebook.com"
 GRAPHQL_URL = "https://web.facebook.com/api/graphql/"
@@ -253,6 +255,113 @@ def fetch_otp_from_hotmail(email_addr, full_combo, user_id, cancel_ev):
 LANG_MAP = {
     'us': ('en-US,en;q=0.9', 'America/New_York'), 'gb': ('en-GB,en;q=0.9', 'Europe/London'),
     'de': ('de-DE,de;q=0.9,en;q=0.8', 'Europe/Berlin'), 'bd': ('bn-BD,bn;q=0.9,en;q=0.8', 'Asia/Dhaka'),
+    'id': ('id-ID,id;q=0.9,en;q=0.8', 'Asia/Jakarta'), 'fr': ('fr-FR,fr;q=0.9,en;q=0.8', 'Europe/Paris'),
+    'jp': ('ja-JP,ja;q=0.9,en;q=0.8', 'Asia/Tokyo'), 'th': ('th-TH,th;q=0.9,en;q=0.8', 'Asia/Bangkok'),
+    'in': ('hi-IN,hi;q=0.9,en-IN;q=0.8,en;q=0.7', 'Asia/Kolkata'), 'il': ('he-IL,he;q=0.9,en;q=0.8', 'Asia/Jerusalem'),
+    'cz': ('cs-CZ,cs;q=0.9,en;q=0.8', 'Europe/Prague'), 'kr': ('ko-KR,ko;q=0.9,en;q=0.8', 'Asia/Seoul'),
+    'sk': ('sk-SK,sk;q=0.9,en;q=0.8', 'Europe/Bratislava'),
+}
+
+DEFAULT_FIRST_NAMES = ['Arafat', 'Rakib', 'Sabbir', 'Nayeem', 'Rifat', 'Tanvir', 'Shakib', 'Sajid', 'John', 'David', 'Michael', 'James']
+DEFAULT_LAST_NAMES = ['Hossain', 'Ahmed', 'Khan', 'Islam', 'Rahman', 'Sarker', 'Smith', 'Johnson', 'Williams', 'Brown']
+
+GERMAN_FIRST_NAMES = ["Alexander", "Andreas", "Anna", "Anja", "Anke", "Anton", "Armin", "Axel", "Barbara", "Bastian", "Benedikt", "Benjamin", "Bernd", "Birgit", "Björn", "Brigitte", "Bruno", "Carina", "Carla", "Charlotte", "Christian", "Christina", "Christof", "Claudia", "Claus", "Cornelia", "Daniel", "Daniela", "David", "Dennis"]
+GERMAN_LAST_NAMES = ["Albrecht", "Arnold", "Bachmann", "Bauer", "Baumann", "Becker", "Beckmann", "Berger", "Bergmann", "Böhm", "Brandt", "Braun", "Brinker", "Brunner", "Busch", "Dietrich", "Dörfler", "Dreher", "Ebert", "Eckert", "Engel", "Esser", "Falk", "Faust", "Fischer", "Fleischer", "Frank", "Franz", "Frey", "Fuchs"]
+
+PORTUGUESE_FIRST_NAMES = ["Miguel", "Arthur", "Gael", "Théo", "Heitor", "Ravi", "Davi", "Bernardo", "Noah", "Gabriel", "Samuel", "Pedro", "Anthony", "Lucas", "Benjamin", "Matheus", "Joaquim", "Nicolas", "Lorenzo", "Henrique", "João", "Rafael", "Enzo", "Murilo", "Benício", "Gustavo", "Guilherme", "Emanuel", "Felipe", "Bryan", "Daniel", "Vitor", "Leonardo", "Bruno", "Thiago", "Vicente", "Carlos", "Eduardo", "André", "Fernando"]
+PORTUGUESE_LAST_NAMES = ["Silva", "Santos", "Oliveira", "Souza", "Rodrigues", "Ferreira", "Alves", "Pereira", "Lima", "Gomes", "Costa", "Ribeiro", "Martins", "Carvalho", "Almeida", "Lopes", "Soares", "Fernandes", "Vieira", "Barbosa", "Rocha", "Dias", "Nascimento", "Andrade", "Moreira", "Nunes", "Marques", "Machado", "Mendes", "Freitas"]
+
+FRENCH_FIRST_NAMES = ["Jean", "Pierre", "Michel", "André", "Philippe", "Louis", "Nicolas", "François", "Alain", "Julien", "Bernard", "Marcel", "Daniel", "Paul", "Gérard", "Robert", "Patrick", "Henri", "Jacques", "Claude", "Éric", "Christian", "Georges", "René", "Pascal", "David", "Olivier", "Laurent", "Stéphane", "Thierry", "Thomas", "Sébastien", "Alexandre", "Vincent", "Christophe", "Maxime", "Jérôme", "Frédéric", "Xavier", "Fabrice", "Mathieu", "Antoine", "Romain", "Benjamin", "Guillaume", "Damien", "Yves", "Hugo", "Lucas", "Jules", "Léo", "Gabriel", "Raphaël", "Arthur", "Nathan", "Ethan", "Enzo", "Mathis", "Noah", "Tom"]
+FRENCH_LAST_NAMES = ["Martin", "Bernard", "Thomas", "Petit", "Robert", "Richard", "Durand", "Dubois", "Moreau", "Laurent", "Simon", "Michel", "Lefebvre", "Leroy", "Roux", "David", "Bertrand", "Morel", "Fournier", "Girard", "Bonnet", "Dupont", "Lambert", "Fontaine", "Rousseau", "Vincent", "Muller", "Lefevre", "Faure", "Andre", "Mercier", "Blanc", "Guerin", "Boyer", "Garnier", "Chevalier", "Francois", "Legrand", "Gauthier", "Garcia", "Perrin", "Robin", "Clement", "Morin", "Nicolas", "Henry", "Roussel", "Mathieu", "Gautier", "Masson", "Marchand", "Duval", "Denis", "Dumont", "Marie", "Lemaire", "Noel", "Meyer", "Dufour", "Meunier"]
+
+JAPANESE_FIRST_NAMES = ["陽翔", "悠真", "颯太", "結翔", "湊", "樹", "大和", "朝陽", "蒼", "律", "陽葵", "凛", "詩", "芽依", "結菜", "咲良", "葵", "琴葉", "澪", "莉子"]
+JAPANESE_LAST_NAMES = ["佐藤", "鈴木", "高橋", "田中", "渡辺", "伊藤", "山本", "中村", "小林", "加藤", "吉田", "山田", "佐々木", "山口", "松本", "井上", "木村", "林", "清水", "森"]
+
+THAI_FIRST_NAMES = ["สมชาย", "สมศักดิ์", "สมพร", "ณัฐพงษ์", "พงศกร", "กิตติพงษ์", "ธนวัฒน์", "วิชัย", "อนันต์", "ชัยวัฒน์", "สุภาพร", "ณัฐยา", "พรทิพย์", "ศิริพร", "กรรณิการ์", "พัชรี", "วิไลวรรณ", "จินตนา", "ธิดารัตน์", "ชนก"]
+THAI_LAST_NAMES = ["แซ่ตั้ง", "แซ่ลี้", "แซ่เฉิน", "เจริญ", "ประเสริฐ", "วัฒนา", "ศรีใส", "บุญมี", "คำไพ", "พรหมมา", "ธงชัย", "รัตนพร", "จันทบุรี", "สุขุม", "แก้วตา", "นันทชัย", "ไชยพร", "เพชรรัตน์", "สุวรรณชัย", "บุญญวัฒน์"]
+
+INDIAN_FIRST_NAMES = ["Aarav", "Vivaan", "Aditya", "Vihaan", "Arjun", "Sai", "Reyansh", "Ayaan", "Krishna", "Ishaan", "Ananya", "Diya", "Aadhya", "Kavya", "Anvi", "Riya", "Prisha", "Siya", "Myra", "Neha"]
+INDIAN_LAST_NAMES = ["Sharma", "Verma", "Patel", "Reddy", "Nair", "Kumar", "Singh", "Gupta", "Mehta", "Joshi", "Rao", "Iyer", "Das", "Chatterjee", "Kulkarni", "Desai", "Malhotra", "Kapoor", "Bhat", "Pillai"]
+
+ISRAELI_FIRST_NAMES = ["נועם", "אורי", "דוד", "אריאל", "איתן", "יונתן", "עומר", "איתי", "ליאור", "דניאל", "מאיה", "תמר", "נועה", "יעל", "שירה", "טליה", "אלה", "עדי", "רוני", "מיכל"]
+ISRAELI_LAST_NAMES = ["כהן", "לוי", "מזרחי", "ביטון", "פרץ", "דהן", "אברהם", "פרידמן", "מלכה", "אזולאי", "כץ", "יוסף", "עמר", "גבאי", "שפירא", "בן-דוד", "גולדשטיין", "רוזן", "הראל", "טל"]
+
+CZECH_FIRST_NAMES = ["Jakub", "Jan", "Tomáš", "Lukáš", "Matěj", "David", "Filip", "Vojtěch", "Ondřej", "Adam", "Tereza", "Eliška", "Anna", "Adéla", "Karolína", "Kristýna", "Natálie", "Kateřina", "Veronika", "Barbora"]
+CZECH_LAST_NAMES = ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horák", "Němec", "Marek", "Pokorný", "Pospíšil", "Hájek", "Jelínek", "Král", "Růžička", "Beneš", "Fiala", "Sedláček"]
+
+KOREAN_FIRST_NAMES = [
+    "민준", "서준", "도윤", "예준", "시우", "주원", "하준", "지호", "지후", "준서", "준우", "현우", "도현", "지훈", "우진", "건우", "민재", "서진", "유준", "은우",
+    "이준", "시윤", "정우", "승우", "승현", "지환", "준혁", "지안", "수호", "연우", "재윤", "태윤", "시원", "태민", "민성", "재원", "민규", "진우", "재민", "윤호",
+    "승민", "지우", "도연", "태양", "시후", "은호", "다온", "로운", "하율", "건율", "서연", "서윤", "민서", "하은", "하윤", "지유", "윤서", "채원", "수아", "지아",
+    "지윤", "예은", "유진", "시은", "예린", "서아", "하린", "수빈", "예원", "지민", "나윤", "나은", "예진", "소율", "다은", "수민", "시아", "유나", "소은", "서영",
+    "민지", "예나", "혜원", "다인", "채영", "지현", "지영", "유빈", "규리", "나연", "예서", "다연", "은서", "서현", "하영", "지수", "소연", "수지", "민아", "혜진",
+]
+KOREAN_LAST_NAMES = [
+    "김", "이", "박", "최", "정", "강", "조", "윤", "장", "임", "한", "오", "서", "신", "권", "황", "안", "송", "전", "홍",
+    "유", "고", "문", "양", "손", "배", "백", "허", "남", "심", "노", "하", "곽", "성", "차", "주", "우", "구", "민", "류",
+    "나", "진", "지", "엄", "채", "원", "천", "방", "공", "현", "함", "변", "염", "여", "추", "도", "석", "선", "설", "마",
+    "길", "연", "위", "표", "명", "기", "반", "왕", "금", "옥", "육", "인", "맹", "제", "모", "탁", "국", "어", "은", "편",
+    "용", "예", "경", "봉", "사", "부", "황보", "제갈", "선우", "독고", "동방", "남궁", "서문", "사공", "소봉", "강전", "장곡", "어금", "망절", "순",
+]
+
+SLOVAK_FIRST_NAMES = ["Jakub", "Samuel", "Tomáš", "Adam", "Oliver", "Michal", "Lukáš", "Filip", "Matej", "Martin", "Sofia", "Nela", "Nina", "Ema", "Natália", "Eliška", "Viktor", "Richard", "Dominik", "Karolína"]
+SLOVAK_LAST_NAMES = ["Horváth", "Kováč", "Varga", "Tóth", "Nagy", "Molnár", "Baláž", "Szabó", "Kováčik", "Lukáč", "Kráľ", "Urban", "Kolár", "Šimko", "Polák", "Németh", "Sedlák", "Bárta", "Hudák", "Gajdoš"]
+
+# ══════════════════════════════════════════════════════════
+# ADVANCED FINGERPRINT GENERATOR
+# ══════════════════════════════════════════════════════════
+def build_fingerprint(os_type="ios", lang_code="us"):
+    if os_type == "android":
+        ua = random.choice(ANDROID_USER_AGENTS)
+        imp = "chrome120"
+        platform = '"Android"'
+        mobile = "?1"
+        chrome_ver = ua.split('Chrome/')[1].split('.')[0] if 'Chrome/' in ua else "120"
+        sec_ch_ua = f'"Not_A Brand";v="8", "Chromium";v="{chrome_ver}", "Google Chrome";v="{chrome_ver}"'
+    else:
+        ua = random.choice(IOS_USER_AGENTS)
+        imp = "safari15_5"
+        platform = '"iOS"'
+        mobile = "?1"
+        sec_ch_ua = ""
+
+    sw, sh, pr = random.choice(SCREEN_PROFILES)
+    lang_header = LANG_MAP.get(lang_code, LANG_MAP['us'])[0]
+
+    headers = {
+        "User-Agent": ua, "Accept-Language": lang_header,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+        "sec-fetch-site": "same-origin", "sec-fetch-mode": "navigate", "sec-fetch-user": "?1",
+        "sec-fetch-dest": "document", "upgrade-insecure-requests": "1"
+    }
+
+    if os_type == "android":
+        headers.update({
+            "sec-ch-ua": sec_ch_ua, "sec-ch-ua-mobile": mobile, "sec-ch-ua-platform": platform,
+            "sec-ch-ua-platform-version": f'"{random.randint(10, 14)}.0.0"',
+            "sec-ch-ua-model": f'"{random.choice(["SM-S918B", "Pixel 7", "SM-G991B", "Redmi Note 10", "23127PN0CC", "SM-A536B"])}"'
+        })
+
+    return {"impersonate": imp, "headers": headers, "screen": f"{sw}x{sh}", "pixel_ratio": str(pr)}
+
+def build_cookie_header(cookies):
+    order = ['datr', 'sb', 'm_pixel_ratio', 'wd', 'c_user', 'fr', 'xs']
+    parts = [f"{k}={cookies[k]}" for k in order if k in cookies]
+    parts.extend(f"{k}={v}" for k, v in cookies.items() if k not in order)
+    return '; '.join(parts)
+
+def warmup_session(session, fp, proxy, cancel_ev):
+    if cancel_ev.is_set(): return {}, ""
+    steps = ["https://www.facebook.com/", f"{FB_REG_BASE}/reg/?cid=103"]
+    collected, last_lsd = {}, "AdS-QY2mYrCcHP7sVf7ynTA6vTc"
+    for url in steps:
+        if cancel_ev.is_set(): return {}, ""
+        try:
+            r = session.get(url, headers=fp["headers"], impersonate=fp["impersonate"], proxies=proxy, timeout=10)
+            if cancel_ev.wait(timeout=random.uniform(1.5, 3.5)): return {}, ""
+            collected.update(session.cookies.get_dict())
+            m = re.search(r'"LSD",\[\],\{"token":"([^"]+)"', r.text)
+         de;q=0.9,en;q=0.8', 'Europe/Berlin'), 'bd': ('bn-BD,bn;q=0.9,en;q=0.8', 'Asia/Dhaka'),
     'id': ('id-ID,id;q=0.9,en;q=0.8', 'Asia/Jakarta'), 'fr': ('fr-FR,fr;q=0.9,en;q=0.8', 'Europe/Paris'),
     'jp': ('ja-JP,ja;q=0.9,en;q=0.8', 'Asia/Tokyo'), 'th': ('th-TH,th;q=0.9,en;q=0.8', 'Asia/Bangkok'),
     'in': ('hi-IN,hi;q=0.9,en-IN;q=0.8,en;q=0.7', 'Asia/Kolkata'), 'il': ('he-IL,he;q=0.9,en;q=0.8', 'Asia/Jerusalem'),
