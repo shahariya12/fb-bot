@@ -253,15 +253,20 @@ def fetch_otp_from_hotmail(email_addr, full_combo, user_id, cancel_ev):
             return
 
 LANG_MAP = {
-    'us': ('en-US,en;q=0.9', 'America/New_York'), 'gb': ('en-GB,en;q=0.9', 'Europe/London'),
-    'de': ('de-DE,de;q=0.9,en;q=0.8', 'Europe/Berlin'), 'bd': ('bn-BD,bn;q=0.9,en;q=0.8', 'Asia/Dhaka'),
-    'id': ('id-ID,id;q=0.9,en;q=0.8', 'Asia/Jakarta'), 'fr': ('fr-FR,fr;q=0.9,en;q=0.8', 'Europe/Paris'),
-    'jp': ('ja-JP,ja;q=0.9,en;q=0.8', 'Asia/Tokyo'), 'th': ('th-TH,th;q=0.9,en;q=0.8', 'Asia/Bangkok'),
-    'in': ('hi-IN,hi;q=0.9,en-IN;q=0.8,en;q=0.7', 'Asia/Kolkata'), 'il': ('he-IL,he;q=0.9,en;q=0.8', 'Asia/Jerusalem'),
-    'cz': ('cs-CZ,cs;q=0.9,en;q=0.8', 'Europe/Prague'), 'kr': ('ko-KR,ko;q=0.9,en;q=0.8', 'Asia/Seoul'),
+    'us': ('en-US,en;q=0.9', 'America/New_York'),
+    'gb': ('en-GB,en;q=0.9', 'Europe/London'),
+    'de': ('de-DE,de;q=0.9,en;q=0.8', 'Europe/Berlin'),
+    'bd': ('bn-BD,bn;q=0.9,en;q=0.8', 'Asia/Dhaka'),
+    'id': ('id-ID,id;q=0.9,en;q=0.8', 'Asia/Jakarta'),
+    'fr': ('fr-FR,fr;q=0.9,en;q=0.8', 'Europe/Paris'),
+    'jp': ('ja-JP,ja;q=0.9,en;q=0.8', 'Asia/Tokyo'),
+    'th': ('th-TH,th;q=0.9,en;q=0.8', 'Asia/Bangkok'),
+    'in': ('hi-IN,hi;q=0.9,en-IN;q=0.8,en;q=0.7', 'Asia/Kolkata'),
+    'il': ('he-IL,he;q=0.9,en;q=0.8', 'Asia/Jerusalem'),
+    'cz': ('cs-CZ,cs;q=0.9,en;q=0.8', 'Europe/Prague'),
+    'kr': ('ko-KR,ko;q=0.9,en;q=0.8', 'Asia/Seoul'),
     'sk': ('sk-SK,sk;q=0.9,en;q=0.8', 'Europe/Bratislava'),
 }
-
 DEFAULT_FIRST_NAMES = ['Arafat', 'Rakib', 'Sabbir', 'Nayeem', 'Rifat', 'Tanvir', 'Shakib', 'Sajid', 'John', 'David', 'Michael', 'James']
 DEFAULT_LAST_NAMES = ['Hossain', 'Ahmed', 'Khan', 'Islam', 'Rahman', 'Sarker', 'Smith', 'Johnson', 'Williams', 'Brown']
 
