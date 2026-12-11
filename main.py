@@ -2062,16 +2062,32 @@ def handle_inputs(message):
         st['step'] = 'auto_mode'
         m = ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
         m.add('⚡ Auto Mode (5/5min)', '🚀 Normal (all at once)')
-        m.add('🔙 Cancel')
-        bot1.send_message(chat_id, "⚡ **Process Mode?**\n\nAuto = 5 accounts → 5 min wait → 5 accounts → ...", reply_markup=m, parse_mode='Markdown')
+        m.add('⏱ Timer Set', '🔙 Cancel')
+        bot1.send_message(chat_id, "⚡ **Process Mode?**\n\nAuto = 5 accounts → 5 min wait → 5 accounts → ...\n⏱ Timer Set = 5 accounts → custom min wait → 5 accounts → ...", reply_markup=m, parse_mode='Markdown')
 
     elif st['step'] == 'auto_mode':
-        if 'Auto Mode' in message.text: st['auto_mode'] = True
-        elif 'Normal' in message.text: st['auto_mode'] = False
+        if 'Auto Mode' in message.text:
+            st['auto_mode'] = True
+            st['auto_delay_minutes'] = AUTO_DELAY_MINUTES
+            start_batch_from_state(chat_id, st)
+        elif 'Timer Set' in message.text:
+            st['step'] = 'custom_timer_minutes'
+            bot1.send_message(chat_id, "⏱ **Timer Set:**\n\nEnter delay in minutes (5 accounts per round, e.g. `10`):", reply_markup=ReplyKeyboardRemove(), parse_mode='Markdown')
+        elif 'Normal' in message.text:
+            st['auto_mode'] = False
+            start_batch_from_state(chat_id, st)
         elif 'Cancel' in message.text:
             del user_states[chat_id]
             return bot1.send_message(chat_id, "Cancelled.", reply_markup=get_main_menu_1(chat_id))
-        else: return bot1.send_message(chat_id, "❌ From buttons.")
+        else:
+            return bot1.send_message(chat_id, "❌ From buttons.")
+
+    elif st['step'] == 'custom_timer_minutes':
+        txt = message.text.strip()
+        if not txt.isdigit() or int(txt) <= 0:
+            return bot1.send_message(chat_id, "❌ Please enter a valid positive number of minutes (e.g. `10`).", parse_mode='Markdown')
+        st['auto_mode'] = True
+        st['auto_delay_minutes'] = int(txt)
         start_batch_from_state(chat_id, st)
 
 def show_proxy_menu(chat_id):
@@ -2090,6 +2106,7 @@ def start_batch_from_state(chat_id, st):
     lang = st['lang']
     st['step'] = None
     auto_mode = st.get('auto_mode', False)
+    auto_delay = st.get('auto_delay_minutes', AUTO_DELAY_MINUTES)
     name_mode = st.get('name_mode', 'auto')
     
     LAST_BATCH_CONFIG[chat_id] = {
@@ -2097,12 +2114,12 @@ def start_batch_from_state(chat_id, st):
         'hotmail_name': "", 'use_proxy': st['use_proxy'], 'os_type': st['os_type']
     }
     
-    mode_str = "⚡ AUTO (5/5min)" if auto_mode else "🚀 NORMAL"
+    mode_str = f"⚡ AUTO ({AUTO_BATCH_SIZE}/{auto_delay}min)" if auto_mode else "🚀 NORMAL"
     bot1.send_message(chat_id, f"⚙️ {len(st['email_data_list'])} accounts | Lang: {lang.upper()} | OS: {st['os_type'].upper()} | {mode_str}...", reply_markup=ReplyKeyboardRemove())
     threading.Thread(target=execute_batch, args=(
         chat_id, st['email_data_list'], st['password'], lang,
         st['custom_name'], "", st['use_proxy'], st['os_type'], False,
-        auto_mode, AUTO_BATCH_SIZE, AUTO_DELAY_MINUTES, name_mode
+        auto_mode, AUTO_BATCH_SIZE, auto_delay, name_mode
     )).start()
 
 # ══════════════════════════════════════════════════════════
