@@ -258,6 +258,7 @@ LANG_MAP = {
     'in': ('hi-IN,hi;q=0.9,en-IN;q=0.8,en;q=0.7', 'Asia/Kolkata'), 'il': ('he-IL,he;q=0.9,en;q=0.8', 'Asia/Jerusalem'),
     'cz': ('cs-CZ,cs;q=0.9,en;q=0.8', 'Europe/Prague'), 'kr': ('ko-KR,ko;q=0.9,en;q=0.8', 'Asia/Seoul'),
     'sk': ('sk-SK,sk;q=0.9,en;q=0.8', 'Europe/Bratislava'),
+    'ar': ('ar-SA,ar;q=0.9,en;q=0.8', 'Asia/Riyadh'),
 }
 
 DEFAULT_FIRST_NAMES = ['Arafat', 'Rakib', 'Sabbir', 'Nayeem', 'Rifat', 'Tanvir', 'Shakib', 'Sajid', 'John', 'David', 'Michael', 'James']
@@ -304,6 +305,9 @@ KOREAN_LAST_NAMES = [
 
 SLOVAK_FIRST_NAMES = ["Jakub", "Samuel", "Tomáš", "Adam", "Oliver", "Michal", "Lukáš", "Filip", "Matej", "Martin", "Sofia", "Nela", "Nina", "Ema", "Natália", "Eliška", "Viktor", "Richard", "Dominik", "Karolína"]
 SLOVAK_LAST_NAMES = ["Horváth", "Kováč", "Varga", "Tóth", "Nagy", "Molnár", "Baláž", "Szabó", "Kováčik", "Lukáč", "Kráľ", "Urban", "Kolár", "Šimko", "Polák", "Németh", "Sedlák", "Bárta", "Hudák", "Gajdoš"]
+
+ARABIC_FIRST_NAMES = ["محمد", "أحمد", "علي", "عمر", "يوسف", "إبراهيم", "خالد", "عبدالله", "سعد", "فهد", "طارق", "كريم", "حسن", "مصطفى", "زيد", "فاطمة", "عائشة", "مريم", "سارة", "نور"]
+ARABIC_LAST_NAMES = ["العلي", "الأحمد", "المحمد", "الحسن", "الخالدي", "السعيد", "العمر", "الزهراني", "القحطاني", "العتيبي", "الشمري", "الدوسري", "الغامدي", "المطيري", "الحربي", "المنصور", "السالم", "الناصر", "الشريف", "الراشد"]
 
 # ══════════════════════════════════════════════════════════
 # ADVANCED FINGERPRINT GENERATOR
@@ -448,6 +452,7 @@ def fb_create_account(email, password, lang_code, custom_fname, custom_lname, pr
         elif lang_code == 'cz': firstname, lastname = random.choice(CZECH_FIRST_NAMES), random.choice(CZECH_LAST_NAMES)
         elif lang_code == 'kr': firstname, lastname = random.choice(KOREAN_FIRST_NAMES), random.choice(KOREAN_LAST_NAMES)
         elif lang_code == 'sk': firstname, lastname = random.choice(SLOVAK_FIRST_NAMES), random.choice(SLOVAK_LAST_NAMES)
+        elif lang_code == 'ar': firstname, lastname = random.choice(ARABIC_FIRST_NAMES), random.choice(ARABIC_LAST_NAMES)
         else: firstname, lastname = random.choice(DEFAULT_FIRST_NAMES), random.choice(DEFAULT_LAST_NAMES)
 
         dynamic_jazoest = generate_jazoest(lsd)
@@ -795,7 +800,7 @@ HTML_TEMPLATE = """
                     <option value="de">German (DE)</option><option value="fr">French (FR)</option><option value="br">Portuguese (BR)</option>
                     <option value="us">English (US)</option><option value="jp">Japanese (JP)</option><option value="th">Thai (TH)</option>
                     <option value="in">Indian (IN)</option><option value="il">Hebrew / Israel (IL)</option><option value="cz">Czech (CZ)</option>
-                    <option value="kr">Korean (KR)</option><option value="sk">Slovak (SK)</option>
+                    <option value="kr">Korean (KR)</option><option value="sk">Slovak (SK)</option><option value="ar">Arabic (AR)</option>
                 </select>
 
                 <label>⚡ Process Mode</label>
@@ -1765,7 +1770,7 @@ def retry_os_cb(call):
     CHECKPOINT_RETRY_POOL[rid]['os_type'] = os_type
     
     mk = InlineKeyboardMarkup()
-    langs = ['us', 'bd', 'de', 'fr', 'br', 'id', 'jp', 'th', 'in', 'il', 'cz', 'kr', 'sk']
+    langs = ['us', 'bd', 'de', 'fr', 'br', 'id', 'jp', 'th', 'in', 'il', 'cz', 'kr', 'sk', 'ar']
     row = []
     for l in langs:
         row.append(InlineKeyboardButton(l.upper(), callback_data=f"retry_lang_{rid}_{l}"))
