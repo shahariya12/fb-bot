@@ -425,7 +425,7 @@ def fb_login_extract_cookie(email, password, proxy_dict, os_type, cancel_ev):
 # ══════════════════════════════════════════════════════════
 # ACCOUNT CREATOR LOGIC
 # ══════════════════════════════════════════════════════════
-def fb_create_account(email, password, lang_code, custom_fname, custom_lname, proxy_dict, os_type, cancel_ev):
+def fb_create_account(email, password, lang_code, custom_fname, custom_lname, proxy_dict, os_type, cancel_ev, extract_cookie=True):
     if cancel_ev.is_set(): return (None, 'CANCELLED')
     session = cureq.Session()
     
@@ -489,11 +489,15 @@ def fb_create_account(email, password, lang_code, custom_fname, custom_lname, pr
     cookies = session.cookies.get_dict()
     uid = cookies.get('c_user')
     if uid:
-        merged = dict(cookies_warm); merged.update(cookies)
+        if extract_cookie:
+            merged = dict(cookies_warm); merged.update(cookies)
+            cookie_val = build_cookie_header(merged)
+        else:
+            cookie_val = ""
         return ({
             'firstname': firstname, 'lastname': lastname, 'email': email,
             'password': password, 'uid': uid,
-            'cookie': build_cookie_header(merged), 'session': session, 'proxy': proxy_dict
+            'cookie': cookie_val, 'session': session, 'proxy': proxy_dict
         }, None)
     body = r.text.lower()
     if 'checkpoint' in body: return (None, 'CHECKPOINT')
@@ -533,7 +537,7 @@ def extract_name_from_email(email):
 # ══════════════════════════════════════════════════════════
 # BATCH EXECUTION
 # ══════════════════════════════════════════════════════════
-def execute_batch(owner_id, email_data_list, password, lang, custom_name, hotmail_name, use_proxy, os_type, is_web=False, auto_mode=False, auto_batch_size=5, auto_delay_minutes=5, name_mode="auto"):
+def execute_batch(owner_id, email_data_list, password, lang, custom_name, hotmail_name, use_proxy, os_type, is_web=False, auto_mode=False, auto_batch_size=5, auto_delay_minutes=5, name_mode="auto", save_cookie=True):
     global IS_RUNNING, WEB_STATE, CURRENT_BATCH_ID, CURRENT_BATCH_NUMBER, CANCEL_EVENTS
 
     if owner_id not in CURRENT_BATCH_ID: CURRENT_BATCH_ID[owner_id] = 0
@@ -593,7 +597,7 @@ def execute_batch(owner_id, email_data_list, password, lang, custom_name, hotmai
         else:
             add_web_log(owner_id, f"[B{my_batch_number}][{idx}/{total}] {email} (Proxy: {proxy_ip})", "cyan")
 
-        res, err = fb_create_account(email, password, lang, c_fname, c_lname, assigned_proxy, os_type, cancel_ev)
+        res, err = fb_create_account(email, password, lang, c_fname, c_lname, assigned_proxy, os_type, cancel_ev, extract_cookie=save_cookie)
         if cancel_ev.is_set() or my_batch_id != CURRENT_BATCH_ID[owner_id]: return
 
         if res:
@@ -2074,13 +2078,13 @@ def handle_inputs(message):
         if 'Auto Mode' in message.text:
             st['auto_mode'] = True
             st['auto_delay_minutes'] = AUTO_DELAY_MINUTES
-            start_batch_from_state(chat_id, st)
+            show_cookie_mode(chat_id, st)
         elif 'Timer Set' in message.text:
             st['step'] = 'custom_timer_minutes'
             bot1.send_message(chat_id, "⏱ **Timer Set:**\n\nEnter delay in minutes (5 accounts per round, e.g. `10`):", reply_markup=ReplyKeyboardRemove(), parse_mode='Markdown')
         elif 'Normal' in message.text:
             st['auto_mode'] = False
-            start_batch_from_state(chat_id, st)
+            show_cookie_mode(chat_id, st)
         elif 'Cancel' in message.text:
             del user_states[chat_id]
             return bot1.send_message(chat_id, "Cancelled.", reply_markup=get_main_menu_1(chat_id))
@@ -2093,7 +2097,27 @@ def handle_inputs(message):
             return bot1.send_message(chat_id, "❌ Please enter a valid positive number of minutes (e.g. `10`).", parse_mode='Markdown')
         st['auto_mode'] = True
         st['auto_delay_minutes'] = int(txt)
-        start_batch_from_state(chat_id, st)
+        show_cookie_mode(chat_id, st)
+
+    elif st['step'] == 'cookie_mode':
+        if 'With Cookie' in message.text:
+            st['save_cookie'] = True
+            start_batch_from_state(chat_id, st)
+        elif 'Without Cookie' in message.text:
+            st['save_cookie'] = False
+            start_batch_from_state(chat_id, st)
+        elif 'Cancel' in message.text:
+            del user_states[chat_id]
+            return bot1.send_message(chat_id, "Cancelled.", reply_markup=get_main_menu_1(chat_id))
+        else:
+            return bot1.send_message(chat_id, "❌ From buttons.")
+
+def show_cookie_mode(chat_id, st):
+    st['step'] = 'cookie_mode'
+    m = ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
+    m.add('🍪 With Cookie', '🚫 Without Cookie')
+    m.add('🔙 Cancel')
+    bot1.send_message(chat_id, "🍪 **Cookie Mode?**", reply_markup=m, parse_mode='Markdown')
 
 def show_proxy_menu(chat_id):
     n = len(load_proxies(chat_id))
@@ -2113,6 +2137,7 @@ def start_batch_from_state(chat_id, st):
     auto_mode = st.get('auto_mode', False)
     auto_delay = st.get('auto_delay_minutes', AUTO_DELAY_MINUTES)
     name_mode = st.get('name_mode', 'auto')
+    save_cookie = st.get('save_cookie', True)
     
     LAST_BATCH_CONFIG[chat_id] = {
         'password': st['password'], 'lang': lang, 'custom_name': st['custom_name'],
@@ -2120,11 +2145,12 @@ def start_batch_from_state(chat_id, st):
     }
     
     mode_str = f"⚡ AUTO ({AUTO_BATCH_SIZE}/{auto_delay}min)" if auto_mode else "🚀 NORMAL"
-    bot1.send_message(chat_id, f"⚙️ {len(st['email_data_list'])} accounts | Lang: {lang.upper()} | OS: {st['os_type'].upper()} | {mode_str}...", reply_markup=ReplyKeyboardRemove())
+    cookie_str = "🍪 With Cookie" if save_cookie else "🚫 Without Cookie"
+    bot1.send_message(chat_id, f"⚙️ {len(st['email_data_list'])} accounts | Lang: {lang.upper()} | OS: {st['os_type'].upper()} | {mode_str} | {cookie_str}...", reply_markup=ReplyKeyboardRemove())
     threading.Thread(target=execute_batch, args=(
         chat_id, st['email_data_list'], st['password'], lang,
         st['custom_name'], "", st['use_proxy'], st['os_type'], False,
-        auto_mode, AUTO_BATCH_SIZE, auto_delay, name_mode
+        auto_mode, AUTO_BATCH_SIZE, auto_delay, name_mode, save_cookie
     )).start()
 
 # ══════════════════════════════════════════════════════════
