@@ -699,18 +699,21 @@ LOGIN_TEMPLATE = """
 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Login</title>
 <style>
-body { font-family: -apple-system, sans-serif; background: #0f172a; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
-.card { background: #1e293b; padding: 30px 20px; border-radius: 16px; width: 100%; max-width: 350px; text-align: center; }
-h2 { margin-top: 0; color: #38bdf8; }
-input { width: 100%; padding: 14px; margin: 10px 0; background: #0f172a; border: 1px solid #334155; border-radius: 10px; color: white; font-size: 16px; box-sizing: border-box; }
-button { width: 100%; padding: 14px; margin-top: 10px; background: #0ea5e9; color: white; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; }
-.error { color: #f87171; margin-top: 10px; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%); color: #0f172a; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+.card { background: #ffffff; padding: 34px 24px; border-radius: 20px; width: 100%; max-width: 360px; text-align: center; box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08); border: 1px solid #e2e8f0; }
+h2 { margin-top: 0; margin-bottom: 20px; color: #1e293b; font-size: 22px; }
+input { width: 100%; padding: 13px 14px; margin: 8px 0; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; color: #0f172a; font-size: 15px; box-sizing: border-box; outline: none; transition: all 0.2s ease; }
+input:focus { background: #ffffff; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+button { width: 100%; padding: 14px; margin-top: 14px; background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #ffffff; border: none; border-radius: 12px; font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28); transition: transform 0.15s ease, box-shadow 0.2s ease; }
+button:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(37, 99, 235, 0.35); }
+button:active { transform: scale(0.98); }
+.error { color: #dc2626; margin-top: 12px; font-size: 13px; font-weight: 600; background: #fef2f2; padding: 8px 12px; border-radius: 8px; border: 1px solid #fecaca; }
 </style></head><body>
-<div class="card"><h2>🔒 Login</h2>
+<div class="card"><h2>🔒 Creator Login</h2>
 <form method="POST">
     <input type="text" name="user_id" placeholder="Telegram ID" required>
     <input type="password" name="password" placeholder="Password" required>
-    <button>Unlock</button>
+    <button>Unlock Dashboard</button>
 </form>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}</div>
 </body></html>
@@ -724,43 +727,48 @@ HTML_TEMPLATE = """
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>SOHAV Creator App</title>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding-bottom: 80px; }
-        .header { background: #1e293b; padding: 15px 20px; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
-        .header h1 { font-size: 18px; margin: 0; color: #38bdf8; }
-        .header button { background: none; border: none; color: #38bdf8; font-size: 20px; cursor: pointer; }
-        .status-bar { padding: 10px 20px; font-size: 13px; font-weight: bold; text-align: center; background: #334155; }
-        .content { padding: 20px; }
-        .card { background: #1e293b; padding: 15px; border-radius: 12px; margin-bottom: 15px; }
-        label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 8px; font-weight: 600; }
-        textarea, select, input { width: 100%; padding: 12px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; font-size: 15px; margin-bottom: 12px; box-sizing: border-box; }
-        textarea { resize: vertical; min-height: 100px; }
-        .btn { width: 100%; padding: 14px; background: #0ea5e9; color: white; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; }
-        .btn.stop { background: #ef4444; display: none; }
-        .btn:active { opacity: 0.8; }
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #ffffff; color: #0f172a; margin: 0; padding-bottom: 88px; }
+        .header { background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(12px); padding: 14px 20px; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); }
+        .header h1 { font-size: 18px; margin: 0; color: #0f172a; font-weight: 800; letter-spacing: -0.3px; }
+        .header button { background: #f1f5f9; border: 1px solid #e2e8f0; color: #2563eb; font-size: 16px; width: 38px; height: 38px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease; }
+        .header button:hover { background: #e2e8f0; transform: rotate(30deg); }
+        .status-bar { padding: 10px 20px; font-size: 13px; font-weight: 700; text-align: center; background: #f1f5f9; color: #334155; border-bottom: 1px solid #e2e8f0; transition: all 0.25s ease; }
+        .content { padding: 18px; max-width: 680px; margin: 0 auto; }
+        .card { background: #ffffff; padding: 18px; border-radius: 16px; margin-bottom: 16px; border: 1px solid #e2e8f0; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05); }
+        label { display: block; font-size: 13px; color: #475569; margin-bottom: 6px; font-weight: 700; }
+        textarea, select, input { width: 100%; padding: 12px 14px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 11px; color: #0f172a; font-size: 14px; margin-bottom: 14px; outline: none; transition: all 0.2s ease; }
+        textarea:focus, select:focus, input:focus { background: #ffffff; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+        textarea { resize: vertical; min-height: 96px; }
+        .btn { width: 100%; padding: 13px 16px; background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #ffffff; border: none; border-radius: 12px; font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25); transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(37, 99, 235, 0.32); }
+        .btn:active { transform: scale(0.98); opacity: 0.92; }
+        .btn.stop { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 6px 16px rgba(239, 68, 68, 0.28); display: none; }
         .btn-row { display: flex; gap: 10px; margin-top: 10px; }
-        .btn-row .btn { flex: 1; font-size: 13px; padding: 10px; }
-        .btn-row .btn.success { background: #10b981; }
-        .btn-row .btn.failed { background: #ef4444; }
-        #otp-container, #cookie-container { display: none; }
-        .otp-list-item { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 4px solid #10b981; }
-        .otp-code { font-family: monospace; font-size: 18px; font-weight: bold; color: #4ade80; letter-spacing: 2px; }
-        .otp-email { font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px; }
-        .copy-btn { background: #0ea5e9; color: white; border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: bold; cursor: pointer; }
-        .del-btn { background: #ef4444; color: white; border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: bold; cursor: pointer; }
-        #logs { background: #000; height: 200px; overflow-y: auto; padding: 10px; border-radius: 8px; font-family: monospace; font-size: 12px; border: 1px solid #334155; margin-top: 15px; color: #ccc; }
+        .btn-row .btn { flex: 1; font-size: 13px; padding: 11px 12px; border-radius: 11px; }
+        .btn-row .btn.success { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25); }
+        .btn-row .btn.failed { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25); }
+        .otp-list-item { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 12px; border-radius: 12px; margin-bottom: 8px; border: 1px solid #e2e8f0; border-left: 4px solid #10b981; }
+        .otp-code { font-family: monospace; font-size: 18px; font-weight: 800; color: #059669; letter-spacing: 2px; }
+        .otp-email { font-size: 12px; color: #64748b; display: block; margin-bottom: 3px; }
+        .copy-btn { background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #ffffff; border: none; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 8px rgba(37, 99, 235, 0.22); transition: transform 0.15s ease; }
+        .copy-btn:active { transform: scale(0.96); }
+        .del-btn { background: linear-gradient(135deg, #ef4444, #dc2626); color: #ffffff; border: none; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 8px rgba(239, 68, 68, 0.22); transition: transform 0.15s ease; }
+        .del-btn:active { transform: scale(0.96); }
+        #logs { background: #0f172a; height: 210px; overflow-y: auto; padding: 12px; border-radius: 14px; font-family: monospace; font-size: 12px; border: 1px solid #cbd5e1; margin-top: 15px; color: #e2e8f0; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25); }
         .cyan { color: #22d3ee; } .green { color: #4ade80; } .red { color: #f87171; } .yellow { color: #fbbf24; } .white { color: #e2e8f0; }
-        .batch-item { background: #0f172a; padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 4px solid #0ea5e9; }
+        .batch-item { background: #f8fafc; padding: 12px; border-radius: 12px; margin-bottom: 10px; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb; }
         .batch-item.old { border-left-color: #f59e0b; }
-        .batch-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .batch-num { font-weight: bold; color: #38bdf8; }
-        .batch-num.old { color: #f59e0b; }
-        .batch-counts { font-size: 11px; color: #94a3b8; }
-        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #1e293b; display: flex; border-top: 1px solid #334155; z-index: 100;}
-        .nav-item { flex: 1; text-align: center; padding: 15px 0; color: #94a3b8; font-size: 12px; text-decoration: none; font-weight: bold; }
-        .nav-item.active { color: #0ea5e9; }
+        .batch-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .batch-num { font-weight: 800; color: #1d4ed8; font-size: 14px; }
+        .batch-num.old { color: #d97706; }
+        .batch-counts { font-size: 12px; color: #64748b; font-weight: 600; }
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px); display: flex; border-top: 1px solid #e2e8f0; box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.05); z-index: 100; padding: 6px 8px; gap: 4px; }
+        .nav-item { flex: 1; text-align: center; padding: 10px 4px; color: #64748b; font-size: 11px; text-decoration: none; font-weight: 700; border-radius: 10px; transition: all 0.2s ease; }
+        .nav-item.active { color: #2563eb; background: #eff6ff; }
         .hidden { display: none !important; }
-        .auto-config { background: #0f172a; padding: 12px; border-radius: 8px; margin-bottom: 12px; border: 1px dashed #334155; }
-        .result-box { background: #0f172a; border-left: 3px solid #8b5cf6; padding: 10px; margin-bottom: 8px; border-radius: 6px; font-size: 12px; word-break: break-all;}
+        .auto-config { background: #f8fafc; padding: 14px; border-radius: 14px; margin-bottom: 14px; border: 1.5px dashed #cbd5e1; }
+        .result-box { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #8b5cf6; padding: 12px; margin-bottom: 10px; border-radius: 10px; font-size: 12px; word-break: break-all; color: #0f172a; }
     </style>
 </head>
 <body>
@@ -843,12 +851,12 @@ HTML_TEMPLATE = """
                 </select>
                 <textarea id="readerCombo" placeholder="email|pass|refresh_token|client_id (one per line)"></textarea>
                 <button class="btn" onclick="readHotmail()" style="background:#8b5cf6;">🔍 Read Inboxes</button>
-                <div id="readerResult" style="margin-top:10px; font-size:12px; max-height:300px; overflow-y:auto; background:#0f172a; padding:10px; border-radius:8px; display:none; border:1px solid #334155;"></div>
+                <div id="readerResult" style="margin-top:12px; font-size:12px; max-height:300px; overflow-y:auto; background:#f8fafc; padding:12px; border-radius:12px; display:none; border:1px solid #e2e8f0;"></div>
             </div>
         </div>
 
         <!-- OTP CONTAINER -->
-        <div id="otp-container">
+        <div id="otp-container" class="hidden">
             <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                     <label style="color:#4ade80; margin-bottom:0;">📩 Recent OTPs</label>
@@ -859,7 +867,7 @@ HTML_TEMPLATE = """
         </div>
 
         <!-- COOKIE EXTRACTOR CONTAINER -->
-        <div id="cookie-container">
+        <div id="cookie-container" class="hidden">
             <div class="card">
                 <label>🍪 Cookie Extractor</label>
                 <p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">Enter email and password to login and extract cookies.</p>
@@ -867,7 +875,7 @@ HTML_TEMPLATE = """
                 <label>Proxy Mode</label>
                 <select id="cookieProxyMode"><option value="no">No Proxy</option><option value="yes">Use Proxy</option></select>
                 <button class="btn" onclick="extractCookies()" style="background:#f59e0b;">🍪 Extract Cookies</button>
-                <div id="cookieResults" style="margin-top:10px; font-size:12px; max-height:400px; overflow-y:auto; display:none; border:1px solid #334155; padding:10px; border-radius:8px; background:#0f172a;">
+                <div id="cookieResults" style="margin-top:12px; font-size:12px; max-height:400px; overflow-y:auto; display:none; border:1px solid #e2e8f0; padding:12px; border-radius:12px; background:#f8fafc;">
                 </div>
             </div>
         </div>
@@ -968,10 +976,10 @@ HTML_TEMPLATE = """
         const rd = await res.json();
         if(rd.status === 'success') {
             div.innerHTML = rd.results.map(acc => {
-                let h = `<div class="result-box"><div style="color:#a78bfa; font-weight:bold; margin-bottom:4px;">${acc.email}</div>`;
+                let h = `<div class="result-box"><div style="color:#6d28d9; font-weight:700; margin-bottom:4px;">${acc.email}</div>`;
                 if (acc.status === 'success') {
-                    h += `<div style="color:#4ade80; margin-bottom:4px;">✅ Success (UID: ${acc.uid})</div>
-                          <div style="font-family:monospace; color:#e2e8f0; background:#1e293b; padding:6px; border-radius:4px; margin-bottom:6px; word-break:break-all;">${acc.cookie}</div>
+                    h += `<div style="color:#059669; font-weight:600; margin-bottom:4px;">✅ Success (UID: ${acc.uid})</div>
+                          <div style="font-family:monospace; color:#0f172a; background:#ffffff; border:1px solid #cbd5e1; padding:8px; border-radius:8px; margin-bottom:8px; word-break:break-all;">${acc.cookie}</div>
                           <button class="copy-btn" onclick="copyCode('${acc.cookie}')">Copy Cookie</button>`;
                 } else h += `<div style="color:#ef4444;">❌ ${acc.msg}</div>`;
                 return h + `</div>`;
@@ -1152,10 +1160,10 @@ async function deleteFromPool() {
         const rd = await res.json();
         if(rd.status === 'success') {
             div.innerHTML = rd.results.map(acc => {
-                let h = `<div style="margin-bottom:12px; border-left:3px solid #8b5cf6; padding-left:10px;"><div style="color:#a78bfa; font-weight:bold; font-size:13px;">${acc.email}</div>`;
+                let h = `<div style="margin-bottom:12px; border-left:3px solid #8b5cf6; padding-left:10px;"><div style="color:#6d28d9; font-weight:700; font-size:13px;">${acc.email}</div>`;
                 if (acc.status === 'success') {
                     h += acc.data.length === 0 ? `<div style="color:#64748b; font-size:11px; font-style:italic;">No code.</div>` :
-                        acc.data.map(m => `<div style="display:flex; justify-content:space-between; margin-top:4px; background:#1e293b; padding:6px; border-radius:6px;"><span style="color:#4ade80; font-weight:bold; letter-spacing:2px;">${m.otp}</span><button class="copy-btn" onclick="copyCode('${m.otp}')">Copy</button></div>`).join('');
+                        acc.data.map(m => `<div style="display:flex; justify-content:space-between; margin-top:4px; background:#ffffff; border:1px solid #e2e8f0; padding:8px 10px; border-radius:8px; align-items:center;"><span style="color:#059669; font-weight:bold; letter-spacing:2px;">${m.otp}</span><button class="copy-btn" onclick="copyCode('${m.otp}')">Copy</button></div>`).join('');
                 } else h += `<div style="color:#ef4444; font-size:11px;">❌ ${acc.msg}</div>`;
                 return h + `</div>`;
             }).join('');
@@ -1167,13 +1175,15 @@ async function deleteFromPool() {
         const data = await res.json();
         if (data.is_running) {
             document.getElementById('status').innerText = `⚙️ Running B#${data.batch_number} (${data.success}/${data.total})`;
-            document.getElementById('status').style.background = '#0ea5e9';
+            document.getElementById('status').style.background = '#2563eb';
+            document.getElementById('status').style.color = '#ffffff';
             document.getElementById('startBtn').style.display = 'none';
-            document.getElementById('stopBtn').style.display = 'block';
+            document.getElementById('stopBtn').style.display = 'inline-flex';
         } else {
             document.getElementById('status').innerText = "🟢 Status: Idle";
-            document.getElementById('status').style.background = '#334155';
-            document.getElementById('startBtn').style.display = 'block';
+            document.getElementById('status').style.background = '#f1f5f9';
+            document.getElementById('status').style.color = '#334155';
+            document.getElementById('startBtn').style.display = 'inline-flex';
             document.getElementById('stopBtn').style.display = 'none';
         }
         const logs = document.getElementById('logs');
